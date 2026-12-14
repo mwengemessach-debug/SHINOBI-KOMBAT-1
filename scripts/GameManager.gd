@@ -1,0 +1,307 @@
+extends Node2D
+const AI = preload("res://scripts/EnemyAI.gd")
+const Assist = preload("res://scripts/Kameo.gd")
+var ui = preload("res://scenes/CharacterSelect.tscn").instantiate()
+var a
+var b
+var mode = ""
+var level = 1
+var running = false
+var wait = 0.0
+var helper
+var held = {}
+var fatal
+var roster = ["REN", "KAGERŌ", "JINRAI", "BENIKA", "KAZE", "YUKI", "ONI", "SORA"]
+var pick = 0
+var score = [0, 0]
+var clock = 99.0
+var assist = 0
+var outcome = ""
+var rival = 1
+var last_tap = {}
+
+
+func _ready():
+	var cam = Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 720
+	cam.position = Vector3(0, 60, 1000)
+	cam.rotation.x = -0.06
+	cam.far = 2000
+	add_child(cam)
+	var light = DirectionalLight3D.new()
+	light.rotation = Vector3(-0.45, -0.45, 0)
+	light.light_energy = 1.5
+	add_child(light)
+	var world = WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_CANVAS
+	world.environment.background_canvas_max_layer = -1
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color.WHITE
+	world.environment.ambient_light_energy = 0.5
+	add_child(world)
+	var layer = CanvasLayer.new()
+	layer.layer = -1
+	add_child(layer)
+	var stage = preload("res://scenes/Stage_Leaf.tscn").instantiate()
+	stage.z_index = -1
+	layer.add_child(stage)
+	ui.z_index = 3
+	add_child(ui)
+	menu()
+
+
+func clear_ui():
+	for node in ui.get_children():
+		node.queue_free()
+	held.clear()
+
+
+func menu():
+	running = false
+	clear_ui()
+	for node in [a, b, helper]:
+		if is_instance_valid(node):
+			node.queue_free()
+	level = 1
+	outcome = ""
+	ui.add_button("U  /  " + Assist.NAMES[assist], 868, 265, cycle, 300)
+	for i in 8:
+		ui.add_button(
+			("◆ " if i == pick else "") + roster[i],
+			120 + i % 4 * 175,
+			265 + floor(i / 4.0) * 86,
+			select.bind(i)
+		)
+	for i in 3:
+		var m = ["DUEL", "WAVE", "PRACTICE"][i]
+		ui.add_button(m, 120 + i * 235, 494, start.bind(m), 215)
+	queue_redraw()
+
+
+func cycle():
+	assist = (assist + 1) % 6
+	menu()
+
+
+func select(i):
+	pick = i
+	menu()
+
+
+func fighter(x, c):
+	var f = preload("res://scenes/Fight.tscn").instantiate()
+	add_child(f)
+	f.position = Vector2(x, 540)
+	f.tint = c
+	return f
+
+
+func start(m, stage_number = 1, wins = 0, losses = 0):
+	menu()
+	level = stage_number
+	score = [wins, losses]
+	clock = 99.0
+	last_tap.clear()
+	rival = (
+		(1 + (int(level / 5.0) - 1) % 3) if m == "WAVE" and level % 5 == 0 else (pick + level) % 8
+	)
+	mode = m
+	a = fighter(390, Color.from_hsv(fmod(pick * 0.19 + 0.08, 1), 0.85, 1))
+	b = fighter(890, Color("ff345d"))
+	b.face = -1
+	if mode == "WAVE" and level % 5 == 0:
+		b.hp = 150
+	wait = 0
+	running = true
+	ui.add_button("MENU", 560, 90, menu)
+	if mode == "PRACTICE":
+		ui.add_button("RESET", 740, 90, start.bind(m))
+	for i in 10:
+		var btn = ui.add_button(
+			[
+				"LEFT",
+				"RIGHT",
+				"JUMP",
+				"BLOCK",
+				"PUNCH",
+				"KICK",
+				"SPECIAL",
+				"KAMEO",
+				"FATAL",
+				"BREAK"
+			][i],
+			11 + i * 126,
+			607,
+			noop,
+			116
+		)
+		btn.button_down.connect(set_key.bind(i + 1, true))
+		btn.button_up.connect(set_key.bind(i + 1, false))
+		if i == 8:
+			fatal = btn
+
+
+func noop():
+	pass
+
+
+func set_key(i, v):
+	held[i] = v
+	if running and v and i in [1, 2]:
+		var now = Time.get_ticks_msec()
+		if now - last_tap.get(i, -1000) < 260 and a.stun <= 0 and a.cd <= 0:
+			a.position.x = clamp(a.position.x + (145 if i == 2 else -145), 50, 1230)
+			last_tap.erase(i)
+		else:
+			last_tap[i] = now
+
+
+func _input(event):
+	if event is InputEventKey and not event.echo and event.keycode in [KEY_A, KEY_D]:
+		set_key(1 if event.keycode == KEY_A else 2, event.pressed)
+
+
+func down(i):
+	return (
+		held.get(i, false)
+		or Input.is_key_pressed(
+			[0, KEY_A, KEY_D, KEY_W, KEY_S, KEY_J, KEY_K, KEY_L, KEY_U, KEY_F, KEY_B][i]
+		)
+	)
+
+
+func tick(f, dt):
+	f.window -= dt
+	if f.window <= 0:
+		f.chain = 0
+	f.cd -= dt
+	f.stun -= dt
+	f.energy = min(100, f.energy + dt * 9)
+	f.vy += dt * 1900
+	f.position.y = min(540, f.position.y + dt * f.vy)
+	if f.position.y >= 540:
+		f.vy = 0
+	f.queue_redraw()
+
+
+func hit(f, t, n, guard):
+	if not guard:
+		f.chain += 1
+		f.window = 0.85
+		f.meter = min(300, f.meter + 22)
+		t.meter = min(300, t.meter + 35)
+	t.hp = max(0, t.hp - (1 if guard else n))
+	t.position.x = clamp(t.position.x + f.face * (9 if guard else 40), 50, 1230)
+	t.stun = 0.05 if guard else 0.18
+
+
+func act(f, t, i, guard):
+	if f.stun > 0 or f.cd > 0 or i < 5:
+		return
+	if i == 7:
+		if f.energy < 35:
+			return
+		f.energy -= 35
+	if i == 9:
+		if f.used or f.hp >= 30:
+			return
+		f.used = true
+	f.reach = [125, 162, 340, 0, 220][i - 5]
+	f.cd = [0.29, 0.51, 0.7, 0, 1.1][i - 5] + (0.32 if f == b else 0.0)
+	if abs(t.position.x - f.position.x) < f.reach + 25 and abs(t.position.y - f.position.y) < 100:
+		hit(f, t, [7, 13, 18, 0, 34][i - 5], guard)
+
+
+func _physics_process(dt):
+	if not running:
+		return
+	if mode != "PRACTICE":
+		clock = max(0, clock - dt)
+	wait -= dt
+	tick(a, dt)
+	tick(b, dt)
+	var d = b.position.x - a.position.x
+	a.face = 1 if d >= 0 else -1
+	b.face = -a.face
+	var cpu = 0 if mode == "PRACTICE" else AI.choose(-d)
+	if down(10) and a.meter >= 100 and a.stun > 0:
+		a.meter -= 100
+		a.stun = 0
+		b.stun = 0.7
+	if a.stun <= 0 and not down(4):
+		a.position.x = clamp(a.position.x + (int(down(2)) - int(down(1))) * dt * 360, 50, 1230)
+		if down(3) and a.vy == 0:
+			a.vy = -830
+		if down(8) and wait <= 0:
+			wait = Assist.COOLDOWN[assist]
+			helper = fighter(b.position.x - a.face * 95, Assist.COLORS[assist])
+			helper.face = a.face
+			helper.reach = 100
+			helper.cd = 1
+			get_tree().create_timer(0.4).timeout.connect(helper.queue_free)
+			hit(a, b, Assist.DAMAGE[assist], cpu == 4)
+		for i in [9, 7, 6, 5]:
+			if down(i):
+				act(a, b, i, cpu == 4)
+	if b.hp > 0 and b.stun <= 0:
+		if cpu in [1, 2]:
+			b.position.x += b.face * dt * 215
+		act(b, a, cpu, down(4) and a.cd <= 0)
+	fatal.modulate = Color.GOLD if a.hp < 30 and not a.used else Color.WHITE
+	queue_redraw()
+	if min(a.hp, b.hp) <= 0 or clock <= 0:
+		running = false
+		clear_ui()
+		var delta = a.hp - b.hp
+		if delta != 0:
+			score[0 if delta > 0 else 1] += 1
+		var done = mode != "DUEL" or score.has(2)
+		outcome = (
+			("DRAW" if delta == 0 else ("VICTORY" if delta > 0 else "DEFEAT"))
+			+ "   %d : %d" % score
+		)
+		var next_wave = mode == "WAVE" and delta > 0
+		ui.add_button("MENU", 480, 350, menu, 320)
+		if not done:
+			ui.add_button("NEXT ROUND", 480, 260, start.bind(mode, level, score[0], score[1]), 320)
+		else:
+			ui.add_button(
+				"NEXT WAVE" if next_wave else "REMATCH",
+				480,
+				260,
+				start.bind(mode, level + 1 if next_wave else 1),
+				320
+			)
+
+
+func label(s, x, y, size):
+	draw_string(ThemeDB.fallback_font, Vector2(x, y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+
+
+func _draw():
+	if not running:
+		if outcome != "":
+			label(outcome, 430, 195, 48)
+			return
+		label("SHINOBI", 112, 145, 96)
+		label("K O M B A T    /    1", 120, 207, 38)
+		return
+	for i in 2:
+		var f = [a, b][i]
+		var x = 45 + i * 750
+		label((roster[pick] if i == 0 else roster[rival]) + "   " + str(f.hp), x, 43, 26)
+		draw_rect(Rect2(x, 55, 440, 19), Color.BLACK)
+		draw_rect(Rect2(x, 55, 440 * f.hp / (150.0 if i and level % 5 == 0 else 100.0), 19), f.tint)
+		draw_rect(Rect2(x, 79, 4.4 * f.energy, 7), Assist.COLORS[assist])
+		for bar in 3:
+			draw_rect(Rect2(x + bar * 100, 567, 95, 12), Color("38364a"))
+			draw_rect(
+				Rect2(x + bar * 100, 567, 0.95 * clamp(f.meter - 100 * bar, 0, 100), 12), Color.GOLD
+			)
+		if f.chain >= 2:
+			label(str(f.chain) + " HITS", x, 185, 32)
+	label("%d    %02d    %d" % [score[0], ceil(clock), score[1]], 540, 52, 32)
+	label(mode + " " + str(level), 560, 80, 17)
+	label("ASSIST   " + str(max(0, ceil(wait))), 43, 123, 20)

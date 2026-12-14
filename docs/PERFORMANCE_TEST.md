@@ -1,0 +1,3 @@
+Import without assets. F5, Duel: approach and hold J, verify victory and rematch. Let CPU hit to 29 or less then F in range twice; only first should work. U twice within eight seconds should summon once. Test simultaneous touch walk and punch on phone. Win four waves and check 150 HP. Record profiler frame times and device.
+
+For v2 use 100 super for B. Verify equal HP at timeout repeats round with unchanged score; unequal HP awards higher side. Verify second win ends Duel. Double tap left and right, try each assist and compare cooldown against scripts/Kameo.gd. Check both fighters visible over rooftop and mirrored after crossing. No runtime checks completed here.

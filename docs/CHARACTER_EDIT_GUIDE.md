@@ -1,0 +1,1 @@
+All model choices pending. In Blender edit an authorized rig, parent accessories to head bone, reduce to 8–15k triangles, export selected mesh and armature as model.glb. Check animation imports locally.
