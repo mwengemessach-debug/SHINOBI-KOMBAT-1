@@ -40,8 +40,9 @@ jobs:
           set -eo pipefail
           mkdir -p exports
           godot --headless --import 2>&1 | tee "$RUNNER_TEMP/import.log"
+          godot --headless --quit-after 8 2>&1 | tee "$RUNNER_TEMP/launch.log"
           godot --headless --export-debug Android exports/Shinobi-V2.apk 2>&1 | tee "$RUNNER_TEMP/export.log"
-          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP"/{import,export}.log; then exit 1; fi
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP"/{import,launch,export}.log; then exit 1; fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose exports/Shinobi-V2.apk
           sha256sum exports/Shinobi-V2.apk >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
