@@ -20,6 +20,7 @@ func _ready():
 		ResourceLoader.exists("res://assets/Rogue.glb")
 		and ResourceLoader.exists("res://assets/Rogue_Hooded.glb")
 	):
+		rig.free()
 		rig = preload("res://scripts/AnimatedRig.gd").new()
 	add_child(rig)
 	rig.build(tint)

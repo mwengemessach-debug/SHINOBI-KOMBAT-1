@@ -38,8 +38,8 @@ func build(color):
 			if "body" in part or "cape" in part or "arm" in part:
 				material.emission_enabled = true
 				material.emission = color
-				material.emission_energy_multiplier = 0.42 if "cape" in part else 0.19
-				material.albedo_color = Color.WHITE.lerp(color, 0.48)
+				material.emission_energy_multiplier = 0.55 if "cape" in part else 0.34
+				material.albedo_color = Color.WHITE.lerp(color, 0.89)
 			mesh.set_surface_override_material(index, material)
 
 

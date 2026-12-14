@@ -92,9 +92,9 @@ func select(i):
 
 func fighter(x, c):
 	var f = preload("res://scenes/Fight.tscn").instantiate()
-	add_child(f)
 	f.position = Vector2(x, 540)
 	f.tint = c
+	add_child(f)
 	return f
 
 
