@@ -7,15 +7,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - name: Install Godot and Android template
         run: |
           set -eu
-          sdkmanager 'build-tools;35.0.0' 'platforms;android-35' 'platform-tools'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35' 'platform-tools'
           base=https://github.com/godotengine/godot/releases/download/4.4.1-stable
           cd "$RUNNER_TEMP"
           curl -fLsS --retry 3 "$base/Godot_v4.4.1-stable_linux.x86_64.zip" -o engine.zip
@@ -44,10 +44,22 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP"/{import,export}.log; then exit 1; fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose exports/Shinobi-V2.apk
           sha256sum exports/Shinobi-V2.apk >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         id: apk
         with:
           name: Shinobi-V2-Android
           path: exports/Shinobi-V2.apk
           if-no-files-found: error
       - run: echo '[Download APK archive](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: Shinobi-V2-Android
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v2-test-$GITHUB_RUN_NUMBER" Shinobi-V2.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Shinobi V2 Android test' --notes 'Debug signed, untested on devices. New builds use a different key.'
