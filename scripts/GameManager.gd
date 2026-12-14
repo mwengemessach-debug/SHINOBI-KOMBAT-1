@@ -100,6 +100,7 @@ func fighter(x, c):
 
 func start(m, stage_number = 1, wins = 0, losses = 0):
 	menu()
+	clear_ui()
 	level = stage_number
 	score = [wins, losses]
 	clock = 99.0
@@ -226,6 +227,8 @@ func _physics_process(dt):
 	a.face = 1 if d >= 0 else -1
 	b.face = -a.face
 	var cpu = 0 if mode == "PRACTICE" else AI.choose(-d)
+	a.guarding = down(4)
+	b.guarding = cpu == 4
 	if down(10) and a.meter >= 100 and a.stun > 0:
 		a.meter -= 100
 		a.stun = 0

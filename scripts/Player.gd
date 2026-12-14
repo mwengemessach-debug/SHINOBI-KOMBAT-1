@@ -11,10 +11,16 @@ var tint = Color.ORANGE
 var chain = 0
 var window = 0.0
 var meter = 0
+var guarding = false
 var rig = preload("res://scripts/Rig.gd").new()
 
 
 func _ready():
+	if (
+		ResourceLoader.exists("res://assets/Rogue.glb")
+		and ResourceLoader.exists("res://assets/Rogue_Hooded.glb")
+	):
+		rig = preload("res://scripts/AnimatedRig.gd").new()
 	add_child(rig)
 	rig.build(tint)
 
