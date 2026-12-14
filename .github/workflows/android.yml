@@ -1,5 +1,8 @@
 name: Android APK
-on: [workflow_dispatch, push]
+on:
+  workflow_dispatch:
+  push:
+    paths-ignore: [".github/workflows/screens.yml", ".github/workflows/android.yml"]
 permissions:
   contents: read
 jobs:
