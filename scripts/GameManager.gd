@@ -90,9 +90,10 @@ func select(i):
 	menu()
 
 
-func fighter(x, c):
+func fighter(x, c, identity = -1):
 	var f = preload("res://scenes/Fight.tscn").instantiate()
 	f.position = Vector2(x, 540)
+	f.style = identity
 	f.tint = c
 	add_child(f)
 	return f
@@ -109,8 +110,8 @@ func start(m, stage_number = 1, wins = 0, losses = 0):
 		(1 + (int(level / 5.0) - 1) % 3) if m == "WAVE" and level % 5 == 0 else (pick + level) % 8
 	)
 	mode = m
-	a = fighter(390, Color.from_hsv(fmod(pick * 0.19 + 0.08, 1), 0.85, 1))
-	b = fighter(890, Color("ff345d"))
+	a = fighter(390, Color(preload("res://scripts/AnimatedRig.gd").SUITS[pick]), pick)
+	b = fighter(890, Color("ff345d"), rival)
 	b.face = -1
 	if mode == "WAVE" and level % 5 == 0:
 		b.hp = 150

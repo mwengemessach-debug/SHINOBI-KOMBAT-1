@@ -45,15 +45,15 @@ jobs:
           mkdir -p exports
           godot --headless --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           godot --headless --quit-after 8 2>&1 | tee "$RUNNER_TEMP/launch.log"
-          godot --headless --export-debug Android exports/Shinobi-V3.apk 2>&1 | tee "$RUNNER_TEMP/export.log"
+          godot --headless --export-debug Android exports/Shinobi-V4.apk 2>&1 | tee "$RUNNER_TEMP/export.log"
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP"/{import,launch,export}.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose exports/Shinobi-V3.apk
-          sha256sum exports/Shinobi-V3.apk >> "$GITHUB_STEP_SUMMARY"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose exports/Shinobi-V4.apk
+          sha256sum exports/Shinobi-V4.apk >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         id: apk
         with:
-          name: Shinobi-V3-Android
-          path: exports/Shinobi-V3.apk
+          name: Shinobi-V4-Android
+          path: exports/Shinobi-V4.apk
           if-no-files-found: error
       - run: echo '[Download APK archive](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
   release:
@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: Shinobi-V3-Android
+          name: Shinobi-V4-Android
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v3-test-$GITHUB_RUN_NUMBER" Shinobi-V3.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Shinobi V3 Android test' --notes 'Debug signed, untested on devices. New builds use a different key.'
+        run: gh release create "v4-test-$GITHUB_RUN_NUMBER" Shinobi-V4.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Shinobi V4 Android test' --notes 'Debug signed, untested on devices. New builds use a different key.'

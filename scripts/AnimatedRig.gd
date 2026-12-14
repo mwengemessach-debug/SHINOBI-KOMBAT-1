@@ -6,40 +6,54 @@ var current = ""
 var speed = 0.0
 var initialized = false
 
+var style = 0
+var skeleton
+var head_id = -1
+const SUITS = ["ff7214", "21162e", "d9e3ee", "ab183b", "1ca56a", "e2faff", "912429", "333896"]
+const TRIMS = ["1743aa", "d31a32", "33416b", "642270", "123944", "50aee7", "282132", "59e1ff"]
+const HAIR = ["382035", "130f1e", "eeeeff", "dc173b", "103132", "bbdefd", "240f24", "26346a"]
+
 
 func build(color):
 	var model = (
-		load(
-			(
-				"res://assets/"
-				+ ("Rogue_Hooded" if color.r > 0.9 and color.g < 0.3 else "Rogue")
-				+ ".glb"
-			)
-		)
+		load("res://assets/" + ("Rogue_Hooded" if style in [4, 5, 7] else "Rogue") + ".glb")
 		. instantiate()
 	)
 	add_child(model)
-	model.scale = Vector3.ONE * 127
+	model.scale = Vector3(155 if style == 6 else 127, 205 if style == 6 else 188, 130)
+	skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
+	head_id = skeleton.find_bone("head")
+	process_priority = 10
 	animator = model.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in ["Running_A", "Unarmed_Idle", "Jump_Idle", "Blocking"]:
 		animator.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	for mesh in model.find_children("*", "MeshInstance3D", true, false):
 		var part = mesh.name.to_lower()
-		if "knife" in part or "crossbow" in part or "throwable" in part:
+		if (
+			("cape" in part and style in [0, 2, 6])
+			or "knife" in part
+			or "crossbow" in part
+			or "throwable" in part
+		):
 			mesh.hide()
 			continue
 		for index in mesh.mesh.get_surface_count():
 			var base = mesh.mesh.surface_get_material(index)
 			if not base is StandardMaterial3D:
 				continue
-			var material = base.duplicate()
-			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-			if "body" in part or "cape" in part or "arm" in part:
-				material.emission_enabled = true
-				material.emission = color
-				material.emission_energy_multiplier = 0.55 if "cape" in part else 0.34
-				material.albedo_color = Color.WHITE.lerp(color, 0.89)
+			var material = ShaderMaterial.new()
+			material.shader = preload("res://scripts/Cloth.gdshader")
+			material.set_shader_parameter("atlas", base.albedo_texture)
+			material.set_shader_parameter("jacket", Color(SUITS[style]) if style >= 0 else color)
+			material.set_shader_parameter(
+				"trim", Color(TRIMS[style]) if style >= 0 else color.darkened(0.4)
+			)
+			material.set_shader_parameter("hair", Color(HAIR[style]))
+			material.set_shader_parameter("style", style)
+			material.set_shader_parameter(
+				"section",
+				0 if "head" in part else 2 if "cape" in part else 3 if "leg" in part else 1
+			)
 			mesh.set_surface_override_material(index, material)
 
 
@@ -93,3 +107,8 @@ func pose(f):
 		if restart:
 			animator.seek(0, true)
 	animator.speed_scale = rate
+
+
+func _process(_dt):
+	if head_id >= 0:
+		skeleton.set_bone_pose_scale(head_id, Vector3(0.74, 0.61, 0.74))

@@ -1,4 +1,5 @@
 extends Node2D
+var style = -1
 var hp = 100
 var energy = 100.0
 var cd = 0.0
@@ -22,6 +23,7 @@ func _ready():
 	):
 		rig.free()
 		rig = preload("res://scripts/AnimatedRig.gd").new()
+		rig.style = style
 	add_child(rig)
 	rig.build(tint)
 
