@@ -20,14 +20,25 @@ var outcome = ""
 var rival = 1
 var last_tap = {}
 
+var cam = Camera3D.new()
+
+
+func _process(dt):
+	var center = 0.0
+	var zoom = 0.0
+	if running:
+		center = (a.position.x + b.position.x) * 0.5 - 640
+		zoom = clamp(300 - abs(a.position.x - b.position.x) * 0.5, 0, 200)
+	cam.position.x = lerpf(cam.position.x, center * 0.23, 1 - exp(-4 * dt))
+	cam.position.z = lerpf(cam.position.z, 1600 - zoom, 1 - exp(-4 * dt))
+
 
 func _ready():
-	var cam = Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 720
-	cam.position = Vector3(0, 60, 1000)
-	cam.rotation.x = -0.06
-	cam.far = 2000
+	cam.fov = 25.36
+	cam.position = Vector3(0, 200, 1600)
+	cam.rotation.x = -0.12435
+	cam.near = 5
+	cam.far = 10000
 	add_child(cam)
 	var light = DirectionalLight3D.new()
 	light.rotation = Vector3(-0.45, -0.45, 0)
@@ -35,18 +46,11 @@ func _ready():
 	add_child(light)
 	var world = WorldEnvironment.new()
 	world.environment = Environment.new()
-	world.environment.background_mode = Environment.BG_CANVAS
-	world.environment.background_canvas_max_layer = -1
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color = Color.WHITE
 	world.environment.ambient_light_energy = 0.5
 	add_child(world)
-	var layer = CanvasLayer.new()
-	layer.layer = -1
-	add_child(layer)
-	var stage = preload("res://scenes/Stage_Leaf.tscn").instantiate()
-	stage.z_index = -1
-	layer.add_child(stage)
+	add_child(preload("res://scenes/Stage_Leaf.tscn").instantiate())
 	ui.z_index = 3
 	add_child(ui)
 	menu()
