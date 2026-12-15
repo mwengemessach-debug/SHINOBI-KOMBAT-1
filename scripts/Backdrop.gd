@@ -8,7 +8,7 @@ func piece(pos, size, col, shape = 0, angle = 0.0):
 	var key = col + str(shape)
 	if not groups.has(key):
 		groups[key] = []
-	groups[key].append(Transform3D(Basis(Vector3.BACK, angle).scaled_local(size), pos))
+	groups[key].append(Transform3D(Basis(Vector3.BACK, angle) * Basis.from_scale(size), pos))
 
 
 func bake():
