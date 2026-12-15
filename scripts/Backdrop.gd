@@ -19,7 +19,7 @@ func bake():
 				mesh = BoxMesh.new()
 			1, 2:
 				mesh = CylinderMesh.new()
-				mesh.top_radius = 0.08 if key.ends_with("1") else 0.5
+				mesh.top_radius = 0.008 if key.ends_with("1") else 0.5
 				mesh.radial_segments = 9
 				mesh.height = 1
 			3:
@@ -72,12 +72,12 @@ func _ready():
 		for i in range(-14, 15):
 			piece(
 				Vector3(i * 248, -650, -4200 + j * 960),
-				Vector3(1150, rng.randf_range(820, 1850) - j * 130, 980),
+				Vector3(1150, rng.randf_range(740, 1480) - j * 130, 980),
 				["96505b", "5e3854", "352846"][j],
 				1,
 				rng.randf_range(-0.26, 0.26)
 			)
-	for x in [-1220, -855, 805, 1160]:
+	for x in [-1220, -675, 675, 1160]:
 		var z = -1440 if abs(x) > 900 else -1130
 		var y = 230 if abs(x) > 900 else 90
 		piece(Vector3(x, y - 415, z), Vector3(235, 800, 245), "311f36")
@@ -93,14 +93,14 @@ func _ready():
 					"ff7627" if rng.randf() > .33 else "613333"
 				)
 	for side in [-1, 1]:
-		for i in 85:
+		for i in 145:
 			piece(
 				Vector3(
-					side * rng.randf_range(480, 1200),
+					side * rng.randf_range(575, 1200),
 					rng.randf_range(-200, 20),
 					rng.randf_range(-1080, -670)
 				),
-				Vector3(170, 145, 150),
+				Vector3(212, 63, 145),
 				["6f1e36", "982d36", "481a35"][i % 3],
 				3
 			)
