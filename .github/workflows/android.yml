@@ -58,6 +58,7 @@ jobs:
           if-no-files-found: error
       - run: echo '[Download APK archive](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
   release:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

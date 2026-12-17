@@ -36,6 +36,14 @@ func bake():
 		var batch = MultiMeshInstance3D.new()
 		var mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		if (
+			key.left(6) in ["302332", "452836", "362535"]
+			and ResourceLoader.exists("res://assets/Stone.gdshader")
+		):
+			var stone = ShaderMaterial.new()
+			stone.shader = load("res://assets/Stone.gdshader")
+			stone.set_shader_parameter("stone", mat.albedo_color)
+			mesh.material = stone
 		mm.mesh = mesh
 		mm.instance_count = groups[key].size()
 		for i in mm.instance_count:
@@ -60,6 +68,13 @@ func lantern(x, y, z):
 
 func _ready():
 	rng.seed = 884
+	var deck = StaticBody3D.new()
+	var collider = CollisionShape3D.new()
+	collider.shape = BoxShape3D.new()
+	collider.shape.size = Vector3(1650, 20, 660)
+	deck.position.y = -190
+	deck.add_child(collider)
+	add_child(deck)
 	var sky = MeshInstance3D.new()
 	sky.mesh = QuadMesh.new()
 	sky.scale = Vector3(9800, 6500, 1)
@@ -68,15 +83,20 @@ func _ready():
 	m.shader = preload("res://scripts/Sunset.gdshader")
 	sky.material_override = m
 	add_child(sky)
-	for j in 3:
-		for i in range(-14, 15):
-			piece(
-				Vector3(i * 248, -650, -4200 + j * 960),
-				Vector3(1150, rng.randf_range(740, 1480) - j * 130, 980),
-				["96505b", "5e3854", "352846"][j],
-				1,
-				rng.randf_range(-0.26, 0.26)
-			)
+	if ResourceLoader.exists("res://assets/ridge.res"):
+		var ridge = MeshInstance3D.new()
+		ridge.mesh = load("res://assets/ridge.res")
+		add_child(ridge)
+	else:
+		for j in 3:
+			for i in range(-14, 15):
+				piece(
+					Vector3(i * 248, -650, -4200 + j * 960),
+					Vector3(1150, rng.randf_range(740, 1480) - j * 130, 980),
+					["96505b", "5e3854", "352846"][j],
+					1,
+					rng.randf_range(-0.26, 0.26)
+				)
 	for x in [-1220, -675, 675, 1160]:
 		var z = -1440 if abs(x) > 900 else -1130
 		var y = 230 if abs(x) > 900 else 90

@@ -193,6 +193,9 @@ func tick(f, dt):
 
 
 func hit(f, t, n, guard):
+	var burst = preload("res://scripts/Impact.gd").new()
+	add_child(burst)
+	burst.fire(t, f.face, n, guard)
 	if not guard:
 		f.chain += 1
 		f.window = 0.85
@@ -255,7 +258,7 @@ func _physics_process(dt):
 				act(a, b, i, cpu == 4)
 	if b.hp > 0 and b.stun <= 0:
 		if cpu in [1, 2]:
-			b.position.x += b.face * dt * 215
+			b.position.x = AI.walk(b.position.x, b.face, dt)
 		act(b, a, cpu, down(4) and a.cd <= 0)
 	fatal.modulate = Color.GOLD if a.hp < 30 and not a.used else Color.WHITE
 	queue_redraw()
