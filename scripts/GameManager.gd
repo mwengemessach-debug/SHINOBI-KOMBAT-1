@@ -10,6 +10,7 @@ var running = false
 var wait = 0.0
 var helper
 var held = {}
+# The pad and keyboard share actions, but release independently.
 var pad = preload("res://scripts/Pad.gd").new()
 var roster = ["REN", "KAGERŌ", "JINRAI", "BENIKA", "KAZE", "YUKI", "ONI", "SORA"]
 var pick = 0
@@ -47,6 +48,7 @@ func _ready():
 	switcher.size = Vector2(220, 62)
 	switcher.text = "USE SAFE 2D"
 	switcher.z_index = 9
+	switcher.process_mode = Node.PROCESS_MODE_ALWAYS
 	switcher.focus_mode = Control.FOCUS_NONE
 	switcher.pressed.connect(toggle_view)
 	add_child(switcher)
@@ -187,6 +189,15 @@ func set_key(i, v):
 
 
 func _input(event):
+	if running and get_tree().paused:
+		if (
+			event is InputEventKey
+			and event.pressed
+			and not event.echo
+			and event.keycode in [KEY_ESCAPE, KEY_P]
+		):
+			resume_match()
+		return
 	if (
 		event is InputEventKey
 		and event.pressed
@@ -196,7 +207,10 @@ func _input(event):
 	):
 		pause_match()
 	if event is InputEventKey and not event.echo and event.keycode in [KEY_A, KEY_D]:
-		set_key(1 if event.keycode == KEY_A else 2, event.pressed)
+		if event.pressed:
+			var direction = 1 if event.keycode == KEY_A else 2
+			set_key(direction, true)
+			held[direction] = pad.active.has(direction)
 
 
 func down(i):
