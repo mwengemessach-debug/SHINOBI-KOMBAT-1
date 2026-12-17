@@ -38,6 +38,10 @@ jobs:
               game.set_key(7,false)
               game.set_key(8,true)
               await snap('Assist')
+              game.toggle_view()
+              await snap("Safe")
+              game.toggle_view()
+              await snap("Restored")
               quit()
           SCRIPT
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --fixed-fps 60 --rendering-method gl_compatibility --script capture.gd

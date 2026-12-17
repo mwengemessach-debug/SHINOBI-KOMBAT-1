@@ -20,6 +20,8 @@ var outcome = ""
 var rival = 1
 var last_tap = {}
 
+var safe_view = false
+var switcher = Button.new()
 var cam = Camera3D.new()
 
 
@@ -40,6 +42,16 @@ func _ready():
 	cam.near = 5
 	cam.far = 10000
 	add_child(cam)
+	cam.make_current()
+	switcher.position = Vector2(1020, 102)
+	switcher.size = Vector2(220, 62)
+	switcher.text = "USE SAFE 2D"
+	switcher.z_index = 9
+	switcher.focus_mode = Control.FOCUS_NONE
+	switcher.pressed.connect(toggle_view)
+	add_child(switcher)
+	if OS.has_feature("android"):
+		toggle_view()
 	var light = DirectionalLight3D.new()
 	light.rotation = Vector3(-0.45, -0.45, 0)
 	light.light_energy = 1.5
@@ -292,6 +304,8 @@ func label(s, x, y, size):
 
 
 func _draw():
+	if safe_view:
+		draw_safe()
 	if not running:
 		if outcome != "":
 			label(outcome, 430, 195, 48)
@@ -316,3 +330,71 @@ func _draw():
 	label("%d    %02d    %d" % [score[0], ceil(clock), score[1]], 540, 52, 32)
 	label(mode + " " + str(level), 560, 80, 17)
 	label("ASSIST   " + str(max(0, ceil(wait))), 43, 123, 20)
+
+
+func toggle_view():
+	safe_view = not safe_view
+	get_viewport().disable_3d = safe_view
+	switcher.text = "TRY 3D" if safe_view else "USE SAFE 2D"
+	if not safe_view:
+		cam.make_current()
+	queue_redraw()
+
+
+func draw_safe():
+	for i in 90:
+		draw_rect(Rect2(0, i * 6, 1280, 6), Color("140f32").lerp(Color("fa7550"), i / 89.0))
+	draw_circle(Vector2(767, 298), 105, Color("ffe3a2"))
+	for j in 3:
+		var ink = Color("93435b").lerp(Color("231931"), j * 0.47)
+		for i in 13:
+			var p = Vector2(i * 119 - j * 45, 345 + j * 73 + sin(i * 18 + j) * 60)
+			draw_rect(Rect2(p, Vector2(108, 420)), ink)
+			for k in 3:
+				var q = p + Vector2(54, -k * 30)
+				draw_colored_polygon(
+					PackedVector2Array(
+						[q + Vector2(-79, 0), q + Vector2(0, -43), q + Vector2(79, 0)]
+					),
+					ink
+				)
+			for w in 6:
+				draw_rect(Rect2(p + Vector2(w * 17 + 6, 9), Vector2(8, 15)), Color("e88950"))
+	draw_rect(Rect2(0, 540, 1280, 180), Color("151328"))
+	draw_line(Vector2(0, 540), Vector2(1280, 540), Color.GOLD, 4)
+	if not running:
+		return
+	for f in [a, b, helper]:
+		if not is_instance_valid(f):
+			continue
+		var ink = Color("121027")
+		var cloth = Color.WHITE if f.stun > 0 else f.tint
+		draw_set_transform(f.position, 0, Vector2(f.face, 1))
+		var step = (
+			sin(Time.get_ticks_msec() * 0.016) * 12
+			if f.vy != 0 or abs(f.position.x - f.rig.position.x - 640) > 1
+			else 0
+		)
+		for side in [-1, 1]:
+			var foot = Vector2(side * (37 + step), -9)
+			draw_line(Vector2(0, -92), foot, ink, 27)
+			draw_line(foot, foot + Vector2(23, 0), cloth, 14)
+		draw_line(Vector2(0, -86), Vector2(0, -159), cloth, 62)
+		draw_line(Vector2(-34, -99), Vector2(34, -99), ink, 13)
+		draw_circle(Vector2(2, -186), 34, ink)
+		draw_line(Vector2(-32, -200), Vector2(35, -200), cloth, 10)
+		draw_line(Vector2(10, -188), Vector2(32, -191), Color.WHITE, 5)
+		draw_line(
+			Vector2(-19, -169),
+			Vector2(-106, -176 + sin(Time.get_ticks_msec() / 135.0) * 15),
+			cloth,
+			12
+		)
+		var hand = Vector2(43, -186) if f.guarding else Vector2(52, -151)
+		if f.cd > 0.15:
+			hand = Vector2(min(140, f.reach), -139)
+		draw_line(Vector2(-15, -147), hand, ink, 22)
+		draw_circle(hand, 17, cloth)
+		if f.cd > 0.15 and f.reach > 150:
+			draw_arc(hand, 31, 0, TAU, 25, Color.CYAN, 4)
+		draw_set_transform(Vector2.ZERO)
