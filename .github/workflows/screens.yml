@@ -13,6 +13,7 @@ jobs:
           curl -fsSL https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/g.zip
           unzip /tmp/g.zip -d /tmp
           sudo install /tmp/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          bash tools/bake.sh
           godot --headless --import
           mkdir shots
           cat >capture.gd <<'SCRIPT'

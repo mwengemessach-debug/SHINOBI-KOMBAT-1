@@ -1,0 +1,6 @@
+shader_type spatial;
+uniform vec4 stone:source_color;
+float rand(vec2 p){return fract(sin(dot(mod(p,128.),vec2(12.9898,78.233)))*43758.54);}
+vec2 rand2(vec2 p){return vec2(rand(p),rand(p.yx+2.7));}
+// MM_NODE
+void fragment(){float grain=white_noise(UV,0.006,0.43);float bands=sin(UV.y*96.+sin(UV.x*9.+UV.y*24.)*3.+grain);float bevel=smoothstep(0.,.028,min(min(UV.x,UV.y),min(1.-UV.x,1.-UV.y)));ALBEDO=stone.rgb*(.76+grain*.33+bands*.09+(.25*(1.-bevel)));ROUGHNESS=.52+grain*.25;}
