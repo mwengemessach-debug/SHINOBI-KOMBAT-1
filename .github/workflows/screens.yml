@@ -42,6 +42,33 @@ jobs:
               await snap("Safe")
               game.toggle_view()
               await snap("Restored")
+              game.start("PRACTICE")
+              var stick=InputEventScreenTouch.new()
+              stick.index=0
+              stick.position=Vector2(232,557)
+              stick.pressed=true
+              game.pad._input(stick)
+              var punch=InputEventScreenTouch.new()
+              punch.index=1
+              punch.position=Vector2(1005,610)
+              punch.pressed=true
+              game.pad._input(punch)
+              await snap("Controls")
+              if not game.down(2) or not game.down(5) or game.a.position.x<=390 or game.a.cd<=0:
+                  quit(1)
+                  return
+              stick.pressed=false
+              game.pad._input(stick)
+              if game.down(2) or not game.down(5):
+                  quit(2)
+                  return
+              game.pause_match()
+              await snap("Pause")
+              game.resume_match()
+              if game.down(5) or paused:
+                  quit(3)
+                  return
+              print("PASS multi-touch, release and pause reset")
               quit()
           SCRIPT
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --fixed-fps 60 --rendering-method gl_compatibility --script capture.gd

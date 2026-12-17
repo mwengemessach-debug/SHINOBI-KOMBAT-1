@@ -10,7 +10,7 @@ var running = false
 var wait = 0.0
 var helper
 var held = {}
-var fatal
+var pad = preload("res://scripts/Pad.gd").new()
 var roster = ["REN", "KAGERŌ", "JINRAI", "BENIKA", "KAZE", "YUKI", "ONI", "SORA"]
 var pick = 0
 var score = [0, 0]
@@ -64,17 +64,27 @@ func _ready():
 	add_child(world)
 	add_child(preload("res://scenes/Stage_Leaf.tscn").instantiate())
 	ui.z_index = 3
+	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(ui)
+	pad.game = self
+	pad.z_index = 2
+	pad.hide()
+	add_child(pad)
 	menu()
 
 
 func clear_ui():
 	for node in ui.get_children():
+		node.hide()
 		node.queue_free()
+	pad.reset()
+	pad.hide()
 	held.clear()
 
 
 func menu():
+	get_tree().paused = false
+	switcher.show()
 	running = false
 	clear_ui()
 	for node in [a, b, helper]:
@@ -133,36 +143,36 @@ func start(m, stage_number = 1, wins = 0, losses = 0):
 		b.hp = 150
 	wait = 0
 	running = true
-	ui.add_button("MENU", 560, 90, menu)
-	if mode == "PRACTICE":
-		ui.add_button("RESET", 740, 90, start.bind(m))
-	for i in 10:
-		var btn = ui.add_button(
-			[
-				"LEFT",
-				"RIGHT",
-				"JUMP",
-				"BLOCK",
-				"PUNCH",
-				"KICK",
-				"SPECIAL",
-				"KAMEO",
-				"FATAL",
-				"BREAK"
-			][i],
-			11 + i * 126,
-			607,
-			noop,
-			116
-		)
-		btn.button_down.connect(set_key.bind(i + 1, true))
-		btn.button_up.connect(set_key.bind(i + 1, false))
-		if i == 8:
-			fatal = btn
+	resume_match()
 
 
-func noop():
-	pass
+func resume_match():
+	clear_ui()
+	get_tree().paused = false
+	switcher.hide()
+	pad.show()
+	ui.add_button("Ⅱ", 605, 84, pause_match, 70).size.y = 55
+
+
+func pause_match():
+	clear_ui()
+	get_tree().paused = true
+	switcher.show()
+	ui.add_button("RESUME", 485, 215, resume_match, 310)
+	ui.add_button(
+		"RESET" if mode == "PRACTICE" else "RESTART MATCH", 485, 305, start.bind(mode, level), 310
+	)
+	ui.add_button("MAIN MENU", 485, 395, menu, 310)
+
+
+func _notification(what):
+	if (
+		what == NOTIFICATION_APPLICATION_FOCUS_OUT
+		and running
+		and is_inside_tree()
+		and not get_tree().paused
+	):
+		pause_match()
 
 
 func set_key(i, v):
@@ -177,6 +187,14 @@ func set_key(i, v):
 
 
 func _input(event):
+	if (
+		event is InputEventKey
+		and event.pressed
+		and not event.echo
+		and event.keycode in [KEY_ESCAPE, KEY_P]
+		and running
+	):
+		pause_match()
 	if event is InputEventKey and not event.echo and event.keycode in [KEY_A, KEY_D]:
 		set_key(1 if event.keycode == KEY_A else 2, event.pressed)
 
@@ -272,7 +290,7 @@ func _physics_process(dt):
 		if cpu in [1, 2]:
 			b.position.x = AI.walk(b.position.x, b.face, dt)
 		act(b, a, cpu, down(4) and a.cd <= 0)
-	fatal.modulate = Color.GOLD if a.hp < 30 and not a.used else Color.WHITE
+	pad.queue_redraw()
 	queue_redraw()
 	if min(a.hp, b.hp) <= 0 or clock <= 0:
 		running = false
@@ -321,15 +339,15 @@ func _draw():
 		draw_rect(Rect2(x, 55, 440 * f.hp / (150.0 if i and level % 5 == 0 else 100.0), 19), f.tint)
 		draw_rect(Rect2(x, 79, 4.4 * f.energy, 7), Assist.COLORS[assist])
 		for bar in 3:
-			draw_rect(Rect2(x + bar * 100, 567, 95, 12), Color("38364a"))
+			draw_rect(Rect2(x + bar * 100, 93, 95, 12), Color("38364a"))
 			draw_rect(
-				Rect2(x + bar * 100, 567, 0.95 * clamp(f.meter - 100 * bar, 0, 100), 12), Color.GOLD
+				Rect2(x + bar * 100, 93, 0.95 * clamp(f.meter - 100 * bar, 0, 100), 12), Color.GOLD
 			)
 		if f.chain >= 2:
 			label(str(f.chain) + " HITS", x, 185, 32)
 	label("%d    %02d    %d" % [score[0], ceil(clock), score[1]], 540, 52, 32)
 	label(mode + " " + str(level), 560, 80, 17)
-	label("ASSIST   " + str(max(0, ceil(wait))), 43, 123, 20)
+	label("ASSIST   " + str(max(0, ceil(wait))), 43, 134, 18)
 
 
 func toggle_view():
