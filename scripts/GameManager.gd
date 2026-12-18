@@ -446,6 +446,8 @@ func _draw():
 		draw_safe()
 		if not running and outcome == "":
 			label("Safe 2D   /   Tap 3D • ARMOR above for full fighter models", 380, 675, 19)
+	for row in 20:
+		draw_rect(Rect2(0, row * 7, 1280, 7), Color(0.03, 0.025, 0.04, 0.72 - row * 0.036))
 	if not running:
 		if outcome != "":
 			label(outcome, 430, 195, 48)
@@ -538,26 +540,19 @@ func toggle_view():
 
 
 func draw_safe():
-	for i in 90:
-		draw_rect(Rect2(0, i * 6, 1280, 6), Color("140f32").lerp(Color("fa7550"), i / 89.0))
-	draw_circle(Vector2(767, 298), 105, Color("ffe3a2"))
-	for j in 3:
-		var ink = Color("93435b").lerp(Color("231931"), j * 0.47)
-		for i in 13:
-			var p = Vector2(i * 119 - j * 45, 345 + j * 73 + sin(i * 18 + j) * 60)
-			draw_rect(Rect2(p, Vector2(108, 420)), ink)
-			for k in 3:
-				var q = p + Vector2(54, -k * 30)
-				draw_colored_polygon(
-					PackedVector2Array(
-						[q + Vector2(-79, 0), q + Vector2(0, -43), q + Vector2(79, 0)]
-					),
-					ink
-				)
-			for w in 6:
-				draw_rect(Rect2(p + Vector2(w * 17 + 6, 9), Vector2(8, 15)), Color("e88950"))
-	draw_rect(Rect2(0, 540, 1280, 180), Color("151328"))
-	draw_line(Vector2(0, 540), Vector2(1280, 540), Color.GOLD, 4)
+	draw_texture_rect(load("res://assets/valley.jpg"), Rect2(0, -32, 1280, 680), false)
+	for x in range(0, 1300, 80):
+		draw_rect(Rect2(x, 473, 12, 69), Color("381f1c"))
+		draw_rect(Rect2(x - 3, 474, 18, 6), Color("ca8942"))
+	for y in [485, 512]:
+		draw_rect(Rect2(0, y, 1280, 9), Color("633328"))
+	draw_texture_rect(
+		load("res://assets/monastery_stone_floor_diff_1k.jpg"),
+		Rect2(0, 540, 1280, 180),
+		false,
+		Color("79777e")
+	)
+	draw_line(Vector2(0, 540), Vector2(1280, 540), Color("bb9156"), 3)
 	if not running:
 		return
 	for f in [a, b, helper]:
