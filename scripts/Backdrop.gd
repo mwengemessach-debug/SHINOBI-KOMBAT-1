@@ -75,7 +75,7 @@ func lantern(x, y, z):
 	light.position = Vector3(x, y, z + 24)
 	light.light_color = Color("ff681a")
 	light.omni_range = 245
-	light.light_energy = 3
+	light.light_energy = 1.45
 	add_child(light)
 
 

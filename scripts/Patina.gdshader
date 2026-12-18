@@ -19,5 +19,5 @@ void fragment(){
  float reflection=exp(-abs(wp.x+22.+(n.x-.5)*160.)*.006);
  ALBEDO=c*vec3(.57,.54,.62);
  EMISSION=vec3(1.,.58,.23)*reflection*(.035+.13*max(0.,n.y-.39))*(.3+rough)+vec3(.014,.012,.022);
- }else{ALBEDO=stain.rgb*(.24+3.7*c.r);}
+ }else{ALBEDO=stain.rgb*(.08+.86*c.r);ROUGHNESS=.88;SPECULAR=.13;}
 }
