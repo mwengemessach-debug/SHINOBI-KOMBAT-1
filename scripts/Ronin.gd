@@ -141,23 +141,28 @@ func build(tint):
 	if axe:
 		part(sword, Vector3(0, 117, 0), Vector3(17, 108, 15), gold, 3)
 		for side in [-1, 1]:
-			for i in 7:
-				var x = side * (46 - pow(i - 3, 2) * 1.6)
+			for i in 15:
+				var u = (i - 7) / 7.0
+				var outer = 58 - 21 * u * u
+				var inner = minf(outer - 3, 35 * pow(absf(u), 0.6))
+				var height = 113 + u * 54
 				part(
 					sword,
-					Vector3(x / 2, 76 + 11 * i, 0),
-					Vector3(abs(x), 13, 12),
-					steel if i != 3 else gold
+					Vector3(side * (outer + inner) / 2, height, 0),
+					Vector3(outer - inner, 9, 10),
+					steel if absf(u) > 0.23 else gold
 				)
 				part(
 					sword,
-					Vector3(x, 76 + 11 * i, 0),
-					Vector3(7, 15, 9),
+					Vector3(side * outer, height, 0),
+					Vector3(5, 11, 8),
 					edge,
 					0,
-					side * (i - 3) * 0.22,
+					side * u * 0.66,
 					true
 				)
+		part(sword, Vector3(0, 113, 0), Vector3(31, 31, 21), ink, 1)
+		part(sword, Vector3(0, 113, 0), Vector3(16, 16, 24), edge, 1, 0, true)
 	else:
 		part(sword, Vector3(0, 26, 0), Vector3(39, 6, 23), gold, 2)
 		part(sword, Vector3(0, 95, 0), Vector3(12, 135, 6), steel)

@@ -22,6 +22,7 @@ var rival = 1
 const Schools = preload("res://scripts/Schools.gd")
 var progress_count = 0
 var flash = 0.0
+var sounds = []
 var banner = ""
 var last_tap = {}
 
@@ -44,6 +45,8 @@ func _process(dt):
 
 
 func _ready():
+	for freq in [180, 70, 520]:
+		sounds.append(forge_sound(freq))
 	cam.fov = 25.36
 	cam.position = Vector3(0, 200, 1600)
 	cam.rotation.x = -0.12435
@@ -255,6 +258,12 @@ func hit(f, t, n, guard):
 	var burst = preload("res://scripts/Impact.gd").new()
 	add_child(burst)
 	burst.fire(t, f.face, n, guard)
+	var audio = AudioStreamPlayer.new()
+	audio.stream = sounds[2 if guard else 1 if n >= 13 else 0]
+	audio.volume_db = -10
+	add_child(audio)
+	audio.finished.connect(audio.queue_free)
+	audio.play()
 	if not guard:
 		f.chain += 1
 		f.window = 0.85
@@ -435,6 +444,8 @@ func label(s, x, y, size):
 func _draw():
 	if safe_view:
 		draw_safe()
+		if not running and outcome == "":
+			label("Safe 2D   /   Tap 3D • ARMOR above for full fighter models", 380, 675, 19)
 	if not running:
 		if outcome != "":
 			label(outcome, 430, 195, 48)
@@ -520,7 +531,7 @@ func _draw():
 func toggle_view():
 	safe_view = not safe_view
 	get_viewport().disable_3d = safe_view
-	switcher.text = "TRY 3D" if safe_view else "USE SAFE 2D"
+	switcher.text = "3D • ARMOR" if safe_view else "USE SAFE 2D"
 	if not safe_view:
 		cam.make_current()
 	queue_redraw()
@@ -601,3 +612,21 @@ func draw_safe():
 				cloth
 			)
 		draw_set_transform(Vector2.ZERO)
+
+
+func forge_sound(freq):
+	var wave = AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = 22050
+	var buf = PackedByteArray()
+	buf.resize(13230)
+	for i in 6615:
+		var t = i / 22050.0
+		var value = (
+			0.58 * sin(TAU * freq * t * (1.0 - t)) * exp(-16 * t)
+			+ 0.3 * randf_range(-1, 1) * exp(-42 * t)
+			+ 0.1 * sin(TAU * freq * 4.1 * t) * exp(-12 * t)
+		)
+		buf.encode_s16(i * 2, int(30000 * value))
+	wave.data = buf
+	return wave
