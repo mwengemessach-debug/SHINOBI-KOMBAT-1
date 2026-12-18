@@ -1,4 +1,8 @@
 extends Node2D
+var duration = 0.4
+var action = 0
+var pending = false
+var frozen = 0.0
 var style = -1
 var hp = 100
 var energy = 100.0
@@ -13,17 +17,11 @@ var chain = 0
 var window = 0.0
 var meter = 0
 var guarding = false
-var rig = preload("res://scripts/Rig.gd").new()
+var rig = preload("res://scripts/Ronin.gd").new()
 
 
 func _ready():
-	if (
-		ResourceLoader.exists("res://assets/Rogue.glb")
-		and ResourceLoader.exists("res://assets/Rogue_Hooded.glb")
-	):
-		rig.free()
-		rig = preload("res://scripts/AnimatedRig.gd").new()
-		rig.style = style
+	rig.style = style
 	add_child(rig)
 	rig.build(tint)
 

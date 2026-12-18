@@ -1,8 +1,8 @@
 extends Node2D
 const ORIGIN = Vector2(166, 557)
 const KEYS = {
-	5: [1005, 610, 68, "PUNCH", "ffad46"],
-	6: [1162, 575, 68, "KICK", "ff6344"],
+	5: [1005, 610, 68, "LIGHT", "ffad46"],
+	6: [1162, 575, 68, "HEAVY", "ff6344"],
 	7: [1069, 445, 58, "SPECIAL", "45e6ff"],
 	4: [859, 620, 52, "GUARD", "b3d5fa"],
 	8: [942, 473, 51, "KAMEO", "b995ff"],

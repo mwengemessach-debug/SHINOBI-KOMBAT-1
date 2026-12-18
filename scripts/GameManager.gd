@@ -19,6 +19,10 @@ var clock = 99.0
 var assist = 0
 var outcome = ""
 var rival = 1
+const Schools = preload("res://scripts/Schools.gd")
+var progress_count = 0
+var flash = 0.0
+var banner = ""
 var last_tap = {}
 
 var safe_view = false
@@ -32,6 +36,9 @@ func _process(dt):
 	if running:
 		center = (a.position.x + b.position.x) * 0.5 - 640
 		zoom = clamp(300 - abs(a.position.x - b.position.x) * 0.5, 0, 200)
+	flash = maxf(0, flash - dt)
+	if running:
+		zoom += flash * 95
 	cam.position.x = lerpf(cam.position.x, center * 0.23, 1 - exp(-4 * dt))
 	cam.position.z = lerpf(cam.position.z, 1600 - zoom, 1 - exp(-4 * dt))
 
@@ -102,8 +109,8 @@ func menu():
 			265 + floor(i / 4.0) * 86,
 			select.bind(i)
 		)
-	for i in 3:
-		var m = ["DUEL", "WAVE", "PRACTICE"][i]
+	for i in 4:
+		var m = ["DUEL", "WAVE", "PRACTICE", "TRIALS"][i]
 		ui.add_button(m, 120 + i * 235, 494, start.bind(m), 215)
 	queue_redraw()
 
@@ -138,8 +145,15 @@ func start(m, stage_number = 1, wins = 0, losses = 0):
 		(1 + (int(level / 5.0) - 1) % 3) if m == "WAVE" and level % 5 == 0 else (pick + level) % 8
 	)
 	mode = m
-	a = fighter(390, Color(preload("res://scripts/AnimatedRig.gd").SUITS[pick]), pick)
-	b = fighter(890, Color("ff345d"), rival)
+	progress_count = 0
+	flash = 0
+	if mode == "TRIALS":
+		rival = Schools.FOES[level - 1]
+		clock = [65, 60, 55, 50, 45][level - 1]
+	a = fighter(390, Color(Schools.DYES[pick]), pick)
+	b = fighter(890, Color(Schools.DYES[rival]), rival)
+	if mode == "TRIALS" and level == 5:
+		b.hp = 150
 	b.face = -1
 	if mode == "WAVE" and level % 5 == 0:
 		b.hp = 150
@@ -223,6 +237,7 @@ func down(i):
 
 
 func tick(f, dt):
+	f.frozen = maxf(0, f.frozen - dt)
 	f.window -= dt
 	if f.window <= 0:
 		f.chain = 0
@@ -250,7 +265,7 @@ func hit(f, t, n, guard):
 	t.stun = 0.05 if guard else 0.18
 
 
-func act(f, t, i, guard):
+func act(f, _t, i, _guard):
 	if f.stun > 0 or f.cd > 0 or i < 5:
 		return
 	if i == 7:
@@ -261,10 +276,68 @@ func act(f, t, i, guard):
 		if f.used or f.hp >= 30:
 			return
 		f.used = true
-	f.reach = [125, 162, 340, 0, 220][i - 5]
-	f.cd = [0.29, 0.51, 0.7, 0, 1.1][i - 5] + (0.32 if f == b else 0.0)
-	if abs(t.position.x - f.position.x) < f.reach + 25 and abs(t.position.y - f.position.y) < 100:
-		hit(f, t, [7, 13, 18, 0, 34][i - 5], guard)
+	var axe = Schools.axe(f.style)
+	f.action = i
+	f.duration = (
+		([0.49, 0.86, 0.94, 0, 1.22] if axe else [0.32, 0.57, 0.74, 0, 1.05])[i - 5]
+		+ (0.22 if f == b else 0.0)
+	)
+	f.cd = f.duration
+	f.pending = true
+	f.reach = ([204, 240, 352, 0, 323] if axe else [183, 210, 336, 0, 300])[i - 5]
+	if i == 7 and f.style in [0, 2, 7]:
+		var gap = absf(_t.position.x - f.position.x)
+		var shift = minf(215, maxf(0, gap - 105))
+		f.position.x = clampf(f.position.x + shift * f.face, 50, 1230)
+
+
+func resolve(f, t):
+	if not f.pending or f.cd > f.duration * 0.56:
+		return
+	f.pending = false
+	if (
+		f.hp <= 0
+		or f.stun > 0
+		or absf(f.position.x - t.position.x) > f.reach
+		or absf(t.position.y - f.position.y) > 138
+	):
+		return
+	var guard = t.guarding and t.cd <= 0 and t.stun <= 0
+	var dmg = ([10, 19, 23, 0, 37] if Schools.axe(f.style) else [7, 13, 18, 0, 34])[f.action - 5]
+	if f.action == 7 and f.style == 6:
+		guard = false
+	if not guard:
+		t.pending = false
+		if f.action == 6:
+			t.vy = -540
+		if f.action == 7:
+			match f.style:
+				0:
+					dmg += 4
+				1:
+					f.hp = min(100, f.hp + 7)
+				2:
+					t.energy = maxf(0, t.energy - 28)
+				3:
+					t.position.x = clampf(f.position.x + 65 * f.face, 50, 1230)
+				4:
+					t.vy = -715
+				5:
+					t.frozen = 0.82
+				7:
+					f.meter = min(300, f.meter + 55)
+		if f == a and mode == "TRIALS" and level <= 3 and f.action == 4 + level:
+			progress_count += 1
+	hit(f, t, dmg, guard)
+	if t.frozen > 0:
+		t.stun = t.frozen
+	banner = (
+		"GUARD"
+		if guard
+		else ("FINAL ECLIPSE" if f.action == 9 else Schools.ARTS[f.style].to_upper())
+	)
+	if f.action >= 7 or guard:
+		flash = 0.56
 
 
 func _physics_process(dt):
@@ -281,11 +354,13 @@ func _physics_process(dt):
 	var cpu = 0 if mode == "PRACTICE" else AI.choose(-d)
 	a.guarding = down(4)
 	b.guarding = cpu == 4
+	resolve(a, b)
+	resolve(b, a)
 	if down(10) and a.meter >= 100 and a.stun > 0:
 		a.meter -= 100
 		a.stun = 0
 		b.stun = 0.7
-	if a.stun <= 0 and not down(4):
+	if a.stun <= 0 and not down(4) and a.cd <= 0:
 		a.position.x = clamp(a.position.x + (int(down(2)) - int(down(1))) * dt * 360, 50, 1230)
 		if down(3) and a.vy == 0:
 			a.vy = -830
@@ -301,7 +376,7 @@ func _physics_process(dt):
 			if down(i):
 				act(a, b, i, cpu == 4)
 	if b.hp > 0 and b.stun <= 0:
-		if cpu in [1, 2]:
+		if cpu in [1, 2] and b.cd <= 0:
 			b.position.x = AI.walk(b.position.x, b.face, dt)
 		act(b, a, cpu, down(4) and a.cd <= 0)
 	pad.queue_redraw()
@@ -317,6 +392,28 @@ func _physics_process(dt):
 			("DRAW" if delta == 0 else ("VICTORY" if delta > 0 else "DEFEAT"))
 			+ "   %d : %d" % score
 		)
+		if mode == "TRIALS":
+			var passed = (
+				b.hp == 0
+				and a.hp > 0
+				and (
+					progress_count >= Schools.NEED[level - 1]
+					if level <= 3
+					else a.hp >= 40 if level == 4 else true
+				)
+			)
+			outcome = (
+				("TRIALS CLEARED" if level == 5 else "TRIAL CLEARED") if passed else "TRIAL FAILED"
+			)
+			ui.add_button("MENU", 480, 350, menu, 320)
+			ui.add_button(
+				("NEW RUN" if level == 5 else "NEXT TRIAL") if passed else "RETRY",
+				480,
+				260,
+				start.bind(mode, (level % 5 + 1) if passed else level),
+				320
+			)
+			return
 		var next_wave = mode == "WAVE" and delta > 0
 		ui.add_button("MENU", 480, 350, menu, 320)
 		if not done:
@@ -342,8 +439,23 @@ func _draw():
 		if outcome != "":
 			label(outcome, 430, 195, 48)
 			return
+		draw_rect(Rect2(85, 58, 765, 176), Color("080c1ab8"))
 		label("SHINOBI", 112, 145, 96)
 		label("K O M B A T    /    1", 120, 207, 38)
+		draw_rect(Rect2(120, 420, 903, 58), Color("0e1221ec"))
+		label(
+			(
+				roster[pick]
+				+ "    /    "
+				+ ("GREAT AXE" if Schools.axe(pick) else "KATANA")
+				+ "    /    "
+				+ Schools.ARTS[pick].to_upper()
+			),
+			144,
+			457,
+			23
+		)
+		label("TRIALS   /   Five contracts. Meet each objective and win by knockout.", 120, 615, 21)
 		return
 	for i in 2:
 		var f = [a, b][i]
@@ -361,6 +473,47 @@ func _draw():
 			label(str(f.chain) + " HITS", x, 185, 32)
 	label("%d    %02d    %d" % [score[0], ceil(clock), score[1]], 540, 52, 32)
 	label(mode + " " + str(level), 560, 80, 17)
+	if mode == "TRIALS":
+		var count = str(progress_count) + "/" + str(Schools.NEED[level - 1]) if level <= 3 else ""
+		draw_rect(Rect2(309, 149, 662, 43), Color("090f1fde"))
+		label(
+			"TRIAL " + str(level) + "   /   " + Schools.GOALS[level - 1] + "   " + count + "  + KO",
+			332,
+			179,
+			20
+		)
+	if flash > 0:
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2(290, 230),
+			banner,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			700,
+			28,
+			Color("ffdf98")
+		)
+	for unit in [a, b]:
+		if unit.cd > 0 and unit.action > 0:
+			var phase = 1 - unit.cd / unit.duration
+			if phase > 0.25 and phase < 0.65:
+				var p = (
+					unit.position - Vector2(0, 148)
+					if safe_view
+					else cam.unproject_position(unit.rig.position + Vector3(0, 162, 0))
+				)
+				var angle = 0.0 if unit.face > 0 else PI
+				var col = Color(Schools.LIGHT[unit.style])
+				for k in 4:
+					draw_arc(
+						p,
+						unit.reach * (0.68 + phase * 0.5) - k * 6,
+						angle - 0.84,
+						angle + 0.39,
+						36,
+						Color(col, 0.87 - k * 0.21),
+						5,
+						true
+					)
 	label("ASSIST   " + str(max(0, ceil(wait))), 43, 134, 18)
 
 
@@ -413,7 +566,7 @@ func draw_safe():
 			draw_line(foot, foot + Vector2(23, 0), cloth, 14)
 		draw_line(Vector2(0, -86), Vector2(0, -159), cloth, 62)
 		draw_line(Vector2(-34, -99), Vector2(34, -99), ink, 13)
-		draw_circle(Vector2(2, -186), 34, ink)
+		draw_circle(Vector2(2, -186), 26, ink)
 		draw_line(Vector2(-32, -200), Vector2(35, -200), cloth, 10)
 		draw_line(Vector2(10, -188), Vector2(32, -191), Color.WHITE, 5)
 		draw_line(
@@ -429,4 +582,22 @@ func draw_safe():
 		draw_circle(hand, 17, cloth)
 		if f.cd > 0.15 and f.reach > 150:
 			draw_arc(hand, 31, 0, TAU, 25, Color.CYAN, 4)
+		var tip = hand + Vector2(112, -8) if f.cd > 0.12 else hand + Vector2(48, -103)
+		draw_line(hand, tip, Color("b5bbce"), 8, true)
+		draw_line(hand + Vector2(3, 0), tip + Vector2(3, 0), Color(Schools.LIGHT[f.style]), 3, true)
+		if Schools.axe(f.style):
+			draw_set_transform(f.position + tip * Vector2(f.face, 1), (tip - hand).angle() * f.face)
+			draw_colored_polygon(
+				PackedVector2Array(
+					[
+						Vector2(-32, -42),
+						Vector2(25, -35),
+						Vector2(13, 0),
+						Vector2(25, 35),
+						Vector2(-32, 42),
+						Vector2(-9, 0)
+					]
+				),
+				cloth
+			)
 		draw_set_transform(Vector2.ZERO)

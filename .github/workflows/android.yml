@@ -11,7 +11,6 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-      - run: sh fetch-models.sh
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -46,18 +45,16 @@ jobs:
           bash tools/bake.sh
           godot --headless --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           godot --headless --quit-after 8 2>&1 | tee "$RUNNER_TEMP/launch.log"
-          godot --headless --export-debug Android exports/Shinobi-V62.apk 2>&1 | tee "$RUNNER_TEMP/export.log"
+          godot --headless --export-debug Android exports/Shinobi-V7.apk 2>&1 | tee "$RUNNER_TEMP/export.log"
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP"/{import,launch,export}.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose exports/Shinobi-V62.apk
-          unzip -Z1 exports/Shinobi-V62.apk > "$RUNNER_TEMP/files.txt"
-          grep -i "Rogue.glb" "$RUNNER_TEMP/files.txt"
-          grep -i "Rogue_Hooded.glb" "$RUNNER_TEMP/files.txt"
-          sha256sum exports/Shinobi-V62.apk >> "$GITHUB_STEP_SUMMARY"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose exports/Shinobi-V7.apk
+          unzip -Z1 exports/Shinobi-V7.apk > "$RUNNER_TEMP/files.txt"
+          sha256sum exports/Shinobi-V7.apk >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         id: apk
         with:
-          name: Shinobi-V62-Android
-          path: exports/Shinobi-V62.apk
+          name: Shinobi-V7-Android
+          path: exports/Shinobi-V7.apk
           if-no-files-found: error
       - run: echo '[Download APK archive](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
   release:
@@ -69,7 +66,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: Shinobi-V62-Android
+          name: Shinobi-V7-Android
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v62-test-$GITHUB_RUN_NUMBER" Shinobi-V62.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Shinobi V62 Android test' --notes 'Debug signed, untested on devices. New builds use a different key.'
+        run: gh release create "v7-test-$GITHUB_RUN_NUMBER" Shinobi-V7.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Shinobi V7 Android test' --notes 'Debug signed, untested on devices. New builds use a different key.'

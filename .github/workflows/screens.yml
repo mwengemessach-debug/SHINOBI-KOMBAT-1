@@ -8,7 +8,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - run: sh fetch-models.sh
       - run: |
           curl -fsSL https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/g.zip
           unzip /tmp/g.zip -d /tmp
@@ -30,10 +29,16 @@ jobs:
               await snap('Selection')
               game.start('DUEL')
               await snap('Duel')
+              game.pick=6
+              game.start("TRIALS")
+              await snap("Warden")
+              game.pick=0
+              game.start("DUEL")
               game.set_key(2,true)
               while game.b.position.x-game.a.position.x>245: await physics_frame
               game.set_key(2,false)
               game.set_key(7,true)
+              for i in 17: await physics_frame
               await snap('Special')
               game.set_key(7,false)
               game.set_key(8,true)
