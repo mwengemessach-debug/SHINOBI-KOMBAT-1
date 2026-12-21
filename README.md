@@ -8,11 +8,11 @@ A mobile-first, side-on 3D arena fighter prototype in Godot 4.4.1. Fighters move
 2. From the project root, run `bash fetch-models.sh`, `bash tools/bake.sh` and `bash tools/valley.sh`.
 3. Import `project.godot` in Godot and press F5.
 
-The eight fighters use distinct 3D silhouettes, weapons, palette/gear customization and animated attacks. KayKit Adventurers provides five CC0 rigged base models and 76 shared clips; the project customizes them in-game. Poly Haven CC0 panoramas and PBR textures provide three rotating stages. `asset_list.md` records the sources and licenses.
+The roster is the original Shinobi Storm cast: six legends (Shigure, Homura, Raiden, Yuki, Tetsu, Akari) with distinct 3D silhouettes, weapons, palette/gear customization and animated attacks, plus the Ashen Hand bosses Kuroba, Shiranui and Onibi as story rivals. KayKit Adventurers provides five CC0 rigged base models and 76 shared clips; the project customizes them in-game. Poly Haven CC0 panoramas and PBR textures provide three rotating stages. `asset_list.md` records the sources and licenses.
 
 ## Controls
 
-Keyboard: A/D move, W jump, S guard, J light, K heavy, L long strike, U assist, F fatal, B break during stun. Double-tap A or D to dash. Touch uses the on-screen pad and buttons. Duel is first to two rounds; Waves add a stronger rival every fifth fight; Trials have fixed objectives.
+Keyboard: A/D move, W jump, S guard, J light, K heavy, L long strike, U assist, F fatal, B break during stun. Double-tap A or D to dash. Touch uses the on-screen pad and buttons. Story is six Emberfall chapters with dialogue; win three rival duels and the chapter boss to free the next legend, with progress saved between sessions. Duel is first to two rounds; Waves add a stronger rival every fifth fight; Trials have fixed objectives.
 
 ## Performance
 

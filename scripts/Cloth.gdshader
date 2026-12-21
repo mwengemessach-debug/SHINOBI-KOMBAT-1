@@ -20,7 +20,7 @@ void fragment() {
 		} else if (texel.r > texel.g * 1.55 && !skin) {
 			color = hair.rgb * (0.64 + value * 0.36);
 		}
-		if (style == 6 && skin) {
+		if (style == 8 && skin) {
 			color = vec3(0.64, 0.075, 0.045) * (0.68 + value * 0.32);
 		}
 	} else if (!skin) {

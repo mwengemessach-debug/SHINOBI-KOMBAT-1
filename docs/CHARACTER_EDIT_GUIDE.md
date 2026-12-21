@@ -9,4 +9,4 @@ The roster uses the five rigged KayKit Adventurers GLBs under CC0. Models are as
 3. Export a GLB with its armature and animations. Verify it imports in Godot and still contains `Skeleton3D`, `AnimationPlayer`, `head`, `hand.r` and `handslot.r`.
 4. Add the asset's exact source and license to `asset_list.md`; never add copyrighted characters or unlicensed model files.
 
-Current 3D model routing: Shigure (katana), Homura (great axe), Raiden (greatsword), Benika (great axe), Kaze (twin blades), Yuki (frost staff), Oni (great axe), Sora (twin blades). Palette, accessory and animation choices stay data-driven by `style`.
+Current 3D model routing: Shigure (katana), Homura (great axe), Raiden (greatsword), Yuki (frost greatsword), Tetsu (great axe), Akari (twin blades), Kuroba (crow blade), Shiranui (paper staff), Onibi (lantern axe). Palette, accessory and animation choices stay data-driven by `style` in scripts/AnimatedRig.gd and scripts/Schools.gd.

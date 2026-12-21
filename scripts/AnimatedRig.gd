@@ -1,14 +1,25 @@
 extends Node3D
 
+const Schools = preload("res://scripts/Schools.gd")
 const MODEL_ROOT := "res://assets/characters/"
 const MODEL_NAMES: Array = ["Barbarian", "Knight", "Mage", "Rogue", "Rogue_Hooded"]
-const MODEL_BY_STYLE: Array = ["Knight", "Barbarian", "Knight", "Barbarian", "Rogue_Hooded", "Mage", "Barbarian", "Rogue"]
-const WEAPONS_BY_STYLE: Array = [
-	["1h_sword"], ["2h_axe"], ["2h_sword"], ["2h_axe"],
-	["knife", "knife_offhand"], ["2h_staff"], ["2h_axe"], ["knife", "knife_offhand"],
+# Styles 0-5 are the Shinobi Storm fighters, 6-8 the Ashen Hand bosses.
+const MODEL_BY_STYLE: Array = [
+	"Knight", "Barbarian", "Knight", "Knight", "Barbarian", "Mage",
+	"Rogue_Hooded", "Rogue", "Barbarian",
 ]
-const HEADGEAR_BY_STYLE: Array = ["", "barbarian_hat", "knight_helmet", "", "", "mage_hat", "barbarian_hat", ""]
-const CAPE_BY_STYLE: Array = ["knight_cape", "barbarian_cape", "knight_cape", "barbarian_cape", "rogue_cape", "mage_cape", "barbarian_cape", "rogue_cape"]
+const WEAPONS_BY_STYLE: Array = [
+	["1h_sword"], ["2h_axe"], ["2h_sword"], ["2h_sword"],
+	["2h_axe"], ["2h_staff"], ["knife"], ["knife", "knife_offhand"], ["2h_axe"],
+]
+const HEADGEAR_BY_STYLE: Array = [
+	"", "", "", "", "barbarian_hat", "mage_hat",
+	"", "", "barbarian_hat",
+]
+const CAPE_BY_STYLE: Array = [
+	"knight_cape", "barbarian_cape", "knight_cape", "knight_cape", "barbarian_cape",
+	"mage_cape", "rogue_cape", "rogue_cape", "barbarian_cape",
+]
 const WEAPON_PARTS: Array = [
 	"1h_axe_offhand", "1h_axe", "2h_axe", "1h_sword_offhand", "1h_sword", "2h_sword",
 	"1h_wand", "2h_staff", "knife_offhand", "1h_crossbow", "2h_crossbow", "knife",
@@ -17,11 +28,7 @@ const WEAPON_PARTS: Array = [
 ]
 const HEADGEAR_PARTS: Array = ["barbarian_hat", "knight_helmet", "mage_hat"]
 const CAPE_PARTS: Array = ["barbarian_cape", "knight_cape", "mage_cape", "rogue_cape"]
-const AXE_STYLES: Array = [1, 3, 6]
 const LOOP_CLIPS: Array = ["Running_A", "Unarmed_Idle", "Jump_Idle", "Blocking"]
-const SUITS: Array = ["ff7214", "21162e", "d9e3ee", "ab183b", "1ca56a", "e2faff", "912429", "333896"]
-const TRIMS: Array = ["1743aa", "d31a32", "33416b", "642270", "123944", "50aee7", "282132", "59e1ff"]
-const HAIR: Array = ["382035", "130f1e", "eeeeff", "dc173b", "103132", "bbdefd", "240f24", "26346a"]
 
 static var _model_cache: Dictionary = {}
 static var _material_cache: Dictionary = {}
@@ -94,7 +101,7 @@ func _rebuild_model() -> void:
 		return
 	model_root = packed.instantiate()
 	add_child(model_root)
-	model_root.scale = Vector3(155.0 if style == 6 else 127.0, 205.0 if style == 6 else 188.0, 130.0)
+	model_root.scale = Vector3(127.0, 188.0, 130.0)
 	var skeletons := model_root.find_children("*", "Skeleton3D", true, false)
 	var players := model_root.find_children("*", "AnimationPlayer", true, false)
 	if skeletons.is_empty() or players.is_empty():
@@ -143,9 +150,9 @@ func _apply_style() -> void:
 				material = ShaderMaterial.new()
 				material.shader = preload("res://scripts/Cloth.gdshader")
 				material.set_shader_parameter("atlas", base.albedo_texture)
-				material.set_shader_parameter("jacket", Color(SUITS[style]) if style >= 0 else tint)
-				material.set_shader_parameter("trim", Color(TRIMS[style]) if style >= 0 else tint.darkened(0.35))
-				material.set_shader_parameter("hair", Color(HAIR[style]))
+				material.set_shader_parameter("jacket", Color(Schools.DYES[style]) if style >= 0 else tint)
+				material.set_shader_parameter("trim", Color(Schools.LIGHT[style]) if style >= 0 else tint.darkened(0.35))
+				material.set_shader_parameter("hair", Color(Schools.HAIR[style]))
 				material.set_shader_parameter("style", style)
 				material.set_shader_parameter("section", section)
 				_material_cache[key] = material
@@ -153,7 +160,7 @@ func _apply_style() -> void:
 
 
 func _attack_clip(action: int) -> String:
-	var heavy_weapon := style in AXE_STYLES
+	var heavy_weapon: bool = Schools.heavy(style)
 	if style == 5 and action >= 7:
 		return "Spellcast_Long" if action == 7 else "Spellcast_Shoot"
 	match action:

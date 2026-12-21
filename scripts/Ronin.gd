@@ -53,7 +53,7 @@ func part(parent, at, dims, color, roundness = 0, tilt = 0.0, glow = false):
 
 
 func build(tint):
-	axe = style in [1, 3, 6]
+	axe = style in [1, 4, 8]
 	cloth = Color(Lore.DYES[style]) if style >= 0 else tint
 	edge = Color(Lore.LIGHT[style]) if style >= 0 else tint
 	if style == 5:

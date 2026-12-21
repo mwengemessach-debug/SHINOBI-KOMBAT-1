@@ -1,6 +1,8 @@
 extends SceneTree
-## Headless regression check for model reuse and stage rotation across Waves.
+## Headless regression check for model reuse, stage rotation, lane physics and
+## the Shinobi Storm story flow.
 
+const Schools = preload("res://scripts/Schools.gd")
 const MAX_TRANSITION_MS := 250.0
 const MAX_NODE_GROWTH := 100
 
@@ -78,4 +80,45 @@ func _run() -> void:
 		return
 	print("PASS: 15 wave advances; stable fighter IDs, bounded node count, rotating stages; max setup %.1f ms" % slowest_transition)
 	print("PASS: directional hit force, wall rebound and grounded landing")
+
+	# --- Shinobi Storm story flow ---
+	game.story_cleared = 0
+	game._save_progress()
+	game.menu()
+	game._story_start(1)
+	if not game.dialogue_active or game.story_chapter != 1 or game.story_step != 0:
+		push_error("Story chapter did not open with its intro dialogue")
+		quit(10)
+		return
+	game._advance_dialogue()
+	game._advance_dialogue()
+	game._finish_dialogue()
+	if game.mode != "STORY" or game.story_step != 0 or game.b.style != 6 or not game.running:
+		push_error("Story fight did not start against the Emberfall boss faction")
+		quit(11)
+		return
+	for round in 4:
+		game.b.hp = 0
+		game._physics_process(0.016)
+		if round < 3:
+			if game.mode != "STORY" or game.story_step != round + 1 or not game.running:
+				push_error("Story did not advance to wave %d after a KO" % (round + 2))
+				quit(12)
+				return
+	if not game.dialogue_active or game.dialogue_after != "story_clear":
+		push_error("Chapter clear did not play the outro dialogue")
+		quit(13)
+		return
+	game._finish_dialogue()
+	if game.story_cleared != 1 or Schools.unlocked(2, game.story_cleared) != true:
+		push_error("Clearing a chapter did not persist progress and unlock RAIDEN")
+		quit(14)
+		return
+	if game.menu_locked(2):
+		push_error("A story-unlocked fighter is still locked on the select screen")
+		quit(15)
+		return
+	game.story_cleared = 0
+	game._save_progress()
+	print("PASS: story chapter dialogue, three-rival gauntlet, boss, unlock and save")
 	quit()

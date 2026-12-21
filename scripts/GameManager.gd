@@ -14,7 +14,6 @@ var helper
 var held = {}
 # The pad and keyboard share actions, but release independently.
 var pad = preload("res://scripts/Pad.gd").new()
-var roster = ["REN", "KAGERŌ", "JINRAI", "BENIKA", "KAZE", "YUKI", "ONI", "SORA"]
 var pick = 0
 var score = [0, 0]
 var clock = 99.0
@@ -36,6 +35,14 @@ var stage_sun: DirectionalLight3D
 var world_environment: WorldEnvironment
 var panorama_material: PanoramaSkyMaterial
 var stage_name := "NINOMARU GARDEN"
+const SAVE_PATH := "user://shinobi_kombat_progress.cfg"
+var story_cleared := 0
+var story_chapter := 1
+var story_step := 0
+var dialogue_active := false
+var dialogue_lines: Array = []
+var dialogue_index := 0
+var dialogue_after := "menu"
 
 
 func _process(dt):
@@ -92,7 +99,20 @@ func _ready():
 	pad.z_index = 2
 	pad.hide()
 	add_child(pad)
+	_load_progress()
 	menu()
+
+
+func _load_progress() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		story_cleared = clampi(int(cfg.get_value("progress", "story_cleared", 0)), 0, Schools.STORY.size())
+
+
+func _save_progress() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress", "story_cleared", story_cleared)
+	cfg.save(SAVE_PATH)
 
 
 func clear_ui():
@@ -120,16 +140,26 @@ func menu():
 	outcome = ""
 	_apply_stage(pick % 3)
 	ui.add_button("U  /  " + Assist.NAMES[assist], 570, 151, cycle, 260)
-	for i in 8:
-		ui.add_button(
-			("◆ " if i == pick else "") + roster[i],
-			120 + i % 4 * 175,
-			265 + floor(i / 4.0) * 86,
-			select.bind(i)
+	for i in Schools.ROSTER.size():
+		var b: Button = ui.add_button(
+			("◆ " if i == pick else "") + Schools.ROSTER[i],
+			150 + i % 3 * 235,
+			265 + floor(i / 3.0) * 86,
+			select.bind(i),
+			215
 		)
-	for i in 4:
-		var m = ["DUEL", "WAVE", "PRACTICE", "TRIALS"][i]
-		ui.add_button(m, 120 + i * 235, 494, start.bind(m), 215)
+		if menu_locked(i):
+			b.disabled = true
+			b.text = "×  " + Schools.ROSTER[i]
+			b.modulate = Color(1, 1, 1, 0.45)
+	for i in 5:
+		var m = ["STORY", "DUEL", "WAVE", "PRACTICE", "TRIALS"][i]
+		var handler := start.bind(m)
+		if m == "STORY":
+			var chapter := mini(story_cleared + 1, Schools.STORY.size())
+			m += "  ·  CH %d" % chapter
+			handler = _story_start.bind(chapter)
+		ui.add_button(m, 90 + i * 225, 494, handler, 210)
 	preview = fighter(965, Color(Schools.DYES[pick]), pick)
 	preview.face = -1
 	queue_redraw()
@@ -170,7 +200,7 @@ func start(m, stage_number = 1, wins = 0, losses = 0):
 	outcome = ""
 	last_tap.clear()
 	rival = (
-		(1 + (int(level / 5.0) - 1) % 3) if m == "WAVE" and level % 5 == 0 else (pick + level) % 8
+		(1 + (int(level / 5.0) - 1) % 3) if m == "WAVE" and level % 5 == 0 else (pick + level) % 9
 	)
 	mode = m
 	progress_count = 0
@@ -196,6 +226,8 @@ func _stage_for_match() -> int:
 		return int((level - 1) / 5.0) % 3
 	if mode == "TRIALS":
 		return (level - 1) % 3
+	if mode == "STORY":
+		return Schools.STORY[story_chapter - 1]["stage"]
 	if mode == "DUEL":
 		return (pick + rival) % 3
 	return pick % 3
@@ -226,7 +258,7 @@ func advance_wave() -> void:
 	if is_instance_valid(helper):
 		helper.queue_free()
 	helper = null
-	rival = 1 + (int(level / 5.0) - 1) % 3 if level % 5 == 0 else (pick + level) % 8
+	rival = 1 + (int(level / 5.0) - 1) % 3 if level % 5 == 0 else (pick + level) % 9
 	if is_instance_valid(a):
 		a.reset_for_round(390, pick, Color(Schools.DYES[pick]), 1)
 	else:
@@ -243,6 +275,115 @@ func advance_wave() -> void:
 	running = true
 	_apply_stage(_stage_for_match())
 	resume_match()
+
+
+## Select-screen lock state for a legend, kept in one place for tests and UI.
+func menu_locked(style: int) -> bool:
+	return not Schools.unlocked(style, story_cleared)
+
+
+func _story_start(chapter: int) -> void:
+	story_chapter = clampi(chapter, 1, Schools.STORY.size())
+	story_step = 0
+	_show_dialogue(Schools.STORY[story_chapter - 1]["intro"], "story_fight")
+
+
+func _story_fight() -> void:
+	mode = "STORY"
+	level = story_chapter
+	get_tree().paused = false
+	running = false
+	clear_ui()
+	for node in [a, b, helper, preview]:
+		if is_instance_valid(node):
+			node.queue_free()
+	a = null
+	b = null
+	helper = null
+	preview = null
+	outcome = ""
+	clock = 99.0
+	score = [0, 0]
+	last_tap.clear()
+	progress_count = 0
+	flash = 0
+	wait = 0
+	var chapter: Dictionary = Schools.STORY[story_chapter - 1]
+	# Three rounds against the boss faction, then the named boss at 150 HP.
+	rival = chapter["boss"]
+	_apply_stage(chapter["stage"])
+	a = fighter(390, Color(Schools.DYES[pick]), pick)
+	b = fighter(890, Color(Schools.DYES[rival]), rival)
+	b.face = -1
+	if story_step >= 3:
+		b.hp = 150
+	running = true
+	resume_match()
+
+
+func _story_round_end() -> void:
+	running = false
+	clear_ui()
+	if b.hp <= 0 and a.hp > 0:
+		story_step += 1
+		if story_step < 4:
+			_story_fight()
+		else:
+			_show_dialogue(Schools.STORY[story_chapter - 1]["outro"], "story_clear")
+	else:
+		outcome = "DEFEAT   %d : %d" % [a.hp, b.hp]
+		ui.add_button("RETRY", 480, 260, _story_fight, 320)
+		ui.add_button("MENU", 480, 350, menu, 320)
+		queue_redraw()
+
+
+func _story_clear() -> void:
+	story_cleared = maxi(story_cleared, story_chapter)
+	_save_progress()
+	menu()
+
+
+func _show_dialogue(lines: Array, after: String) -> void:
+	dialogue_lines = lines
+	dialogue_index = 0
+	dialogue_after = after
+	dialogue_active = true
+	running = false
+	clear_ui()
+	ui.add_button("SKIP", 1120, 60, _finish_dialogue, 110)
+	queue_redraw()
+
+
+func _advance_dialogue() -> void:
+	dialogue_index += 1
+	if dialogue_index >= dialogue_lines.size():
+		_finish_dialogue()
+	else:
+		queue_redraw()
+
+
+func _finish_dialogue() -> void:
+	dialogue_active = false
+	match dialogue_after:
+		"story_fight":
+			_story_fight()
+		"story_clear":
+			_story_clear()
+		_:
+			menu()
+
+
+func _draw_dialogue() -> void:
+	draw_rect(Rect2(0, 0, 1280, 720), Color(0.02, 0.01, 0.04, 0.55))
+	draw_rect(Rect2(70, 468, 1140, 196), Color("0a0f1ff0"))
+	draw_rect(Rect2(70, 468, 1140, 196), Color("dfaf65"), false, 2)
+	var line: Array = dialogue_lines[dialogue_index]
+	var info: Array = Schools.SPEAKERS.get(line[0], ["", "cfd6de"])
+	if String(info[0]) != "":
+		draw_circle(Vector2(96, 502), 10, Color(String(info[1])))
+		draw_string(ThemeDB.fallback_font, Vector2(118, 510), String(info[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(String(info[1])))
+	draw_multiline_string(ThemeDB.fallback_font, Vector2(104, 548), String(line[1]), HORIZONTAL_ALIGNMENT_LEFT, 1060, 20, 3, Color.WHITE)
+	draw_string(ThemeDB.fallback_font, Vector2(700, 650), "TAP  /  SPACE  to continue", HORIZONTAL_ALIGNMENT_RIGHT, 480, 14, Color(1, 1, 1, 0.6))
 
 
 func resume_match():
@@ -287,6 +428,16 @@ func set_key(i, v):
 
 
 func _input(event):
+	if dialogue_active:
+		var advance := false
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_J]:
+			advance = true
+		elif (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+			advance = true
+		if advance:
+			_advance_dialogue()
+			get_viewport().set_input_as_handled()
+		return
 	if running and get_tree().paused:
 		if (
 			event is InputEventKey
@@ -430,13 +581,15 @@ func resolve(f, t):
 				2:
 					t.energy = maxf(0, t.energy - 28)
 				3:
-					t.position.x = clampf(f.position.x + 65 * f.face, 50, 1230)
+					t.frozen = 0.82
 				4:
 					t.vy = -715
 				5:
-					t.frozen = 0.82
+					t.position.x = clampf(f.position.x + 65 * f.face, 50, 1230)
 				7:
 					f.meter = min(300, f.meter + 55)
+				8:
+					dmg += 6
 		if f == a and mode == "TRIALS" and level <= 3 and f.action == 4 + level:
 			progress_count += 1
 	hit(f, t, dmg, guard)
@@ -493,6 +646,9 @@ func _physics_process(dt):
 	pad.queue_redraw()
 	queue_redraw()
 	if min(a.hp, b.hp) <= 0 or clock <= 0:
+		if mode == "STORY":
+			_story_round_end()
+			return
 		running = false
 		clear_ui()
 		var delta = a.hp - b.hp
@@ -557,9 +713,9 @@ func _draw():
 		draw_rect(Rect2(120, 420, 903, 58), Color("0e1221ec"))
 		label(
 			(
-				roster[pick]
+				Schools.ALL[pick]
 				+ "    /    "
-				+ ("GREAT AXE" if Schools.axe(pick) else "KATANA")
+				+ Schools.WEAPONS[pick]
 				+ "    /    "
 				+ Schools.ARTS[pick].to_upper()
 			),
@@ -567,12 +723,13 @@ func _draw():
 			457,
 			23
 		)
+		label("STORY   /   Six chapters. Win three duels, then the boss, to free the next legend.", 120, 585, 21)
 		label("TRIALS   /   Five contracts. Meet each objective and win by knockout.", 120, 615, 21)
 		return
 	for i in 2:
 		var f = [a, b][i]
 		var x = 45 + i * 750
-		label((roster[pick] if i == 0 else roster[rival]) + "   " + str(f.hp), x, 43, 26)
+		label((Schools.ALL[pick] if i == 0 else Schools.ALL[rival]) + "   " + str(f.hp), x, 43, 26)
 		draw_rect(Rect2(x, 55, 440, 19), Color.BLACK)
 		draw_rect(Rect2(x, 55, 440 * f.hp / (150.0 if i and level % 5 == 0 else 100.0), 19), f.tint)
 		draw_rect(Rect2(x, 79, 4.4 * f.energy, 7), Assist.COLORS[assist])
@@ -604,6 +761,8 @@ func _draw():
 			28,
 			Color("ffdf98")
 		)
+	if dialogue_active:
+		_draw_dialogue()
 	for unit in [a, b]:
 		if unit.cd > 0 and unit.action > 0:
 			var phase = 1 - unit.cd / unit.duration
