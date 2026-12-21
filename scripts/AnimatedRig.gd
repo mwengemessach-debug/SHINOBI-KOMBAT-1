@@ -29,6 +29,7 @@ static var _material_cache: Dictionary = {}
 var animator: AnimationPlayer
 var skeleton: Skeleton3D
 var model_root: Node3D
+var head_id := -1
 var style := 0
 var previous_x := 0.0
 var previous_cd := 0.0
@@ -100,6 +101,7 @@ func _rebuild_model() -> void:
 		push_error("KayKit model is missing its humanoid rig or animations")
 		return
 	skeleton = skeletons[0] as Skeleton3D
+	head_id = skeleton.find_bone("head")
 	animator = players[0] as AnimationPlayer
 	process_priority = 10
 	for clip in LOOP_CLIPS:
@@ -170,6 +172,9 @@ func _attack_clip(action: int) -> String:
 func pose(f) -> void:
 	if animator == null:
 		return
+	if head_id >= 0:
+		# Slightly reduce the stock low-poly head scale for more human fighter proportions.
+		skeleton.set_bone_pose_scale(head_id, Vector3(0.78, 0.76, 0.78))
 	var dt := maxf(get_process_delta_time(), 0.001)
 	var target := Vector3(f.position.x - 640.0, 360.0 - f.position.y, 0.0)
 	var yaw: float = float(f.face) * 1.22
