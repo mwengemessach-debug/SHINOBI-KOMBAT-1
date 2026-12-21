@@ -49,5 +49,33 @@ func _run() -> void:
 			push_error("A wave transition exceeded the 250 ms CPU setup budget")
 			quit(5)
 			return
+	game.start("PRACTICE")
+	var victim_x: float = game.b.position.x
+	game.hit(game.a, game.b, 20.0, false)
+	if game.b.vx <= 0.0 or game.b.hp != 80:
+		push_error("A clean hit did not apply damage and directional momentum")
+		quit(6)
+		return
+	game.tick(game.b, 0.06)
+	if game.b.position.x <= victim_x + 9.0:
+		push_error("Hit momentum did not move the target after contact")
+		quit(7)
+		return
+	game.b.position.x = 1229.0
+	game.b.vx = 400.0
+	game.tick(game.b, 0.016)
+	if game.b.position.x > 1230.0 or game.b.vx >= 0.0:
+		push_error("Arena wall collision did not clamp and rebound the fighter")
+		quit(8)
+		return
+	game.b.position.y = 530.0
+	game.b.vy = 900.0
+	game.b.landing = 0.0
+	game.tick(game.b, 0.016)
+	if game.b.position.y != 540.0 or game.b.landing <= 0.0:
+		push_error("Airborne fighter did not land on the 3D arena floor")
+		quit(9)
+		return
 	print("PASS: 15 wave advances; stable fighter IDs, bounded node count, rotating stages; max setup %.1f ms" % slowest_transition)
+	print("PASS: directional hit force, wall rebound and grounded landing")
 	quit()

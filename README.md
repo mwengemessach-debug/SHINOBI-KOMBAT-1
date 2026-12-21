@@ -16,7 +16,7 @@ Keyboard: A/D move, W jump, S guard, J light, K heavy, L long strike, U assist, 
 
 ## Performance
 
-The Android renderer uses OpenGL Compatibility. Models are cached, static stage props are batched with MultiMesh, environment assets are local (no network loading during a match), and Wave progression reuses fighter nodes and prebuilt stages. CI import, headless launch and gameplay checks run on pushes. Run `godot --headless --path . --script res://tools/wave_transition_test.gd` for the 15-wave transition regression check. Real-device frame-time validation is still required before making a no-lag guarantee.
+The Android renderer uses OpenGL Compatibility. Combat uses a 2.5D lane with gravity, directional hit momentum, launches, arena-wall rebound and landing animations; hit fragments use 3D rigid bodies. Models are cached, static stage props are batched with MultiMesh, environment assets are local (no network loading during a match), and Wave progression reuses fighter nodes and prebuilt stages. CI import, headless launch and gameplay checks run on pushes. Run `godot --headless --path . --script res://tools/wave_transition_test.gd` for the 15-wave and physics regression checks. Real-device frame-time validation is still required before making a no-lag guarantee.
 
 ## Collaboration
 

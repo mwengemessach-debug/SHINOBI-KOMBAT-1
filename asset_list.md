@@ -1,6 +1,6 @@
 ## Characters
 
-The five base GLB characters in `assets/characters/` are KayKit Adventurers 1.0 by Kay Lousberg, CC0 1.0. Each GLB embeds its own texture atlas and 76 shared humanoid clips. They are customized in-game with per-fighter materials, silhouette accents and weapon choices. The license file is retained beside the models.
+The five base GLB characters in `assets/characters/` are KayKit Adventurers 1.0 by Kay Lousberg, CC0 1.0. Each GLB embeds its texture atlas and 76 shared humanoid clips. Godot sidecar copies use the imported names `<Model>_<texture>_texture.png` so Android imports avoid an uncompressed fallback. The models are customized in-game with per-fighter materials, silhouettes and weapon choices. The license file is retained beside them.
 
 - Source pack and license: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47
 - Models: Barbarian, Knight, Mage, Rogue, Rogue_Hooded

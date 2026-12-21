@@ -327,11 +327,30 @@ func tick(f, dt):
 		f.chain = 0
 	f.cd -= dt
 	f.stun -= dt
+	f.landing = maxf(0.0, f.landing - dt)
 	f.energy = min(100, f.energy + dt * 9)
+	var previous_y: float = f.position.y
 	f.vy += dt * 1900
-	f.position.y = min(540, f.position.y + dt * f.vy)
-	if f.position.y >= 540:
+	f.position.y += dt * f.vy
+	if f.position.y >= 540.0:
+		if previous_y < 540.0 and f.vy > 260.0:
+			f.landing = 0.18
+		f.position.y = 540.0
 		f.vy = 0
+	var next_x: float = f.position.x + f.vx * dt
+	if next_x < 50.0:
+		f.position.x = 50.0
+		if f.vx < 0.0:
+			f.vx = -f.vx * 0.22
+			f.stun = maxf(f.stun, 0.06)
+	elif next_x > 1230.0:
+		f.position.x = 1230.0
+		if f.vx > 0.0:
+			f.vx = -f.vx * 0.22
+			f.stun = maxf(f.stun, 0.06)
+	else:
+		f.position.x = next_x
+		f.vx = move_toward(f.vx, 0.0, 1450.0 * dt)
 	f.queue_redraw()
 
 
@@ -351,8 +370,10 @@ func hit(f, t, n, guard):
 		f.meter = min(300, f.meter + 22)
 		t.meter = min(300, t.meter + 35)
 	t.hp = max(0, t.hp - (1 if guard else n))
-	t.position.x = clamp(t.position.x + f.face * (9 if guard else 40), 50, 1230)
-	t.stun = 0.05 if guard else 0.18
+	var force: float = 90.0 if guard else 235.0 + minf(n, 34.0) * 13.0
+	t.vx = clampf(t.vx + f.face * force, -820.0, 820.0)
+	t.position.x = clampf(t.position.x + f.face * (4.0 if guard else 9.0), 50.0, 1230.0)
+	t.stun = maxf(t.stun, 0.06 if guard else 0.18 + minf(n, 24.0) * 0.004)
 
 
 func act(f, _t, i, _guard):

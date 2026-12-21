@@ -202,6 +202,8 @@ func pose(f) -> void:
 		rate = clampf(length / maxf(0.14, float(f.duration)), 0.55, 2.0)
 	elif f.guarding:
 		clip = "Blocking"
+	elif f.landing > 0.0:
+		clip = "Jump_Land"
 	elif f.position.y < 539:
 		clip = "Jump_Idle"
 	elif speed > 60:

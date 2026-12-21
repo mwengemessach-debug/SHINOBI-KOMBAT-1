@@ -4,6 +4,7 @@ assets/*
 !assets/environments/
 assets/characters/*
 !assets/characters/*.glb
+!assets/characters/*_texture.png
 !assets/characters/LICENSE-KAYKIT.txt
 assets/environments/*
 !assets/environments/*.jpg
