@@ -251,7 +251,7 @@ func resume_match():
 	switcher.hide()
 	pad.show()
 	ui.add_button("Ⅱ", 605, 84, pause_match, 70).size.y = 55
-	ui.add_label(stage_name, 43, 153, 16, Color("f3e7d3"))
+	ui.add_label(stage_name, 410, 118, 16, Color("f3e7d3"))
 
 
 func pause_match():
