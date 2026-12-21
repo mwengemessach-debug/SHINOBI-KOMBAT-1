@@ -21,3 +21,14 @@ func add_button(s, x, y, callback, w = 160):
 	b.focus_mode = Control.FOCUS_NONE
 	add_child(b)
 	return b
+
+
+func add_label(s: String, x: float, y: float, size: int, color: Color = Color.WHITE) -> Label:
+	var label := Label.new()
+	label.text = s
+	label.position = Vector2(x, y)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+	return label

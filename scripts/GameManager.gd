@@ -251,6 +251,7 @@ func resume_match():
 	switcher.hide()
 	pad.show()
 	ui.add_button("Ⅱ", 605, 84, pause_match, 70).size.y = 55
+	ui.add_label(stage_name, 43, 153, 16, Color("f3e7d3"))
 
 
 func pause_match():
@@ -563,7 +564,6 @@ func _draw():
 			label(str(f.chain) + " HITS", x, 185, 32)
 	label("%d    %02d    %d" % [score[0], ceil(clock), score[1]], 540, 52, 32)
 	label(mode + " " + str(level), 560, 80, 17)
-	label(stage_name, 43, 161, 16)
 	if mode == "TRIALS":
 		var count = str(progress_count) + "/" + str(Schools.NEED[level - 1]) if level <= 3 else ""
 		draw_rect(Rect2(309, 149, 662, 43), Color("090f1fde"))
