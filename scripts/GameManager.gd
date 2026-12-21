@@ -1,9 +1,11 @@
 extends Node2D
 const AI = preload("res://scripts/EnemyAI.gd")
 const Assist = preload("res://scripts/Kameo.gd")
+const AnimatedRig = preload("res://scripts/AnimatedRig.gd")
 var ui = preload("res://scenes/CharacterSelect.tscn").instantiate()
 var a
 var b
+var preview
 var mode = ""
 var level = 1
 var running = false
@@ -29,6 +31,11 @@ var last_tap = {}
 var safe_view = false
 var switcher = Button.new()
 var cam = Camera3D.new()
+var stage
+var stage_sun: DirectionalLight3D
+var world_environment: WorldEnvironment
+var panorama_material: PanoramaSkyMaterial
+var stage_name := "NINOMARU GARDEN"
 
 
 func _process(dt):
@@ -45,6 +52,7 @@ func _process(dt):
 
 
 func _ready():
+	AnimatedRig.warm_models()
 	for freq in [180, 70, 520]:
 		sounds.append(forge_sound(freq))
 	cam.fov = 25.36
@@ -62,19 +70,21 @@ func _ready():
 	switcher.focus_mode = Control.FOCUS_NONE
 	switcher.pressed.connect(toggle_view)
 	add_child(switcher)
-	if OS.has_feature("android"):
-		toggle_view()
-	var light = DirectionalLight3D.new()
-	light.rotation = Vector3(-0.45, -0.45, 0)
-	light.light_energy = 1.5
-	add_child(light)
-	var world = WorldEnvironment.new()
-	world.environment = Environment.new()
-	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.environment.ambient_light_color = Color.WHITE
-	world.environment.ambient_light_energy = 0.5
-	add_child(world)
-	add_child(preload("res://scenes/Stage_Leaf.tscn").instantiate())
+	stage_sun = DirectionalLight3D.new()
+	stage_sun.rotation = Vector3(-0.45, -0.45, 0)
+	add_child(stage_sun)
+	world_environment = WorldEnvironment.new()
+	world_environment.environment = Environment.new()
+	world_environment.environment.background_mode = Environment.BG_SKY
+	world_environment.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	var sky := Sky.new()
+	panorama_material = PanoramaSkyMaterial.new()
+	sky.sky_material = panorama_material
+	world_environment.environment.sky = sky
+	add_child(world_environment)
+	stage = preload("res://scenes/Stage_Leaf.tscn").instantiate()
+	add_child(stage)
+	_apply_stage(0)
 	ui.z_index = 3
 	ui.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(ui)
@@ -99,11 +109,16 @@ func menu():
 	switcher.show()
 	running = false
 	clear_ui()
-	for node in [a, b, helper]:
+	for node in [a, b, helper, preview]:
 		if is_instance_valid(node):
 			node.queue_free()
+	a = null
+	b = null
+	helper = null
+	preview = null
 	level = 1
 	outcome = ""
+	_apply_stage(pick % 3)
 	ui.add_button("U  /  " + Assist.NAMES[assist], 868, 265, cycle, 300)
 	for i in 8:
 		ui.add_button(
@@ -115,6 +130,8 @@ func menu():
 	for i in 4:
 		var m = ["DUEL", "WAVE", "PRACTICE", "TRIALS"][i]
 		ui.add_button(m, 120 + i * 235, 494, start.bind(m), 215)
+	preview = fighter(965, Color(Schools.DYES[pick]), pick)
+	preview.face = -1
 	queue_redraw()
 
 
@@ -138,11 +155,19 @@ func fighter(x, c, identity = -1):
 
 
 func start(m, stage_number = 1, wins = 0, losses = 0):
-	menu()
-	clear_ui()
+	get_tree().paused = false
+	running = false
+	for node in [a, b, helper, preview]:
+		if is_instance_valid(node):
+			node.queue_free()
+	a = null
+	b = null
+	helper = null
+	preview = null
 	level = stage_number
 	score = [wins, losses]
 	clock = 99.0
+	outcome = ""
 	last_tap.clear()
 	rival = (
 		(1 + (int(level / 5.0) - 1) % 3) if m == "WAVE" and level % 5 == 0 else (pick + level) % 8
@@ -153,6 +178,7 @@ func start(m, stage_number = 1, wins = 0, losses = 0):
 	if mode == "TRIALS":
 		rival = Schools.FOES[level - 1]
 		clock = [65, 60, 55, 50, 45][level - 1]
+	_apply_stage(_stage_for_match())
 	a = fighter(390, Color(Schools.DYES[pick]), pick)
 	b = fighter(890, Color(Schools.DYES[rival]), rival)
 	if mode == "TRIALS" and level == 5:
@@ -162,6 +188,60 @@ func start(m, stage_number = 1, wins = 0, losses = 0):
 		b.hp = 150
 	wait = 0
 	running = true
+	resume_match()
+
+
+func _stage_for_match() -> int:
+	if mode == "WAVE":
+		return int((level - 1) / 5.0) % 3
+	if mode == "TRIALS":
+		return (level - 1) % 3
+	if mode == "DUEL":
+		return (pick + rival) % 3
+	return pick % 3
+
+
+func _apply_stage(index: int) -> void:
+	if stage == null:
+		return
+	var palette: Dictionary = stage.set_stage(index, panorama_material)
+	stage_name = palette["name"]
+	stage_sun.light_color = palette["sun"]
+	stage_sun.light_energy = palette["energy"]
+	world_environment.environment.ambient_light_color = palette["ambient"]
+	world_environment.environment.ambient_light_energy = palette["ambient_energy"]
+
+
+## A wave transition resets the two existing fighters instead of destroying
+## and re-importing animated models during play.
+func advance_wave() -> void:
+	if mode != "WAVE":
+		return
+	get_tree().paused = false
+	running = false
+	level += 1
+	clock = 99.0
+	outcome = ""
+	last_tap.clear()
+	if is_instance_valid(helper):
+		helper.queue_free()
+	helper = null
+	rival = 1 + (int(level / 5.0) - 1) % 3 if level % 5 == 0 else (pick + level) % 8
+	if is_instance_valid(a):
+		a.reset_for_round(390, pick, Color(Schools.DYES[pick]), 1)
+	else:
+		a = fighter(390, Color(Schools.DYES[pick]), pick)
+	if is_instance_valid(b):
+		b.reset_for_round(890, rival, Color(Schools.DYES[rival]), -1)
+	else:
+		b = fighter(890, Color(Schools.DYES[rival]), rival)
+	if level % 5 == 0:
+		b.hp = 150
+	progress_count = 0
+	flash = 0.0
+	wait = 0.0
+	running = true
+	_apply_stage(_stage_for_match())
 	resume_match()
 
 
@@ -428,13 +508,10 @@ func _physics_process(dt):
 		if not done:
 			ui.add_button("NEXT ROUND", 480, 260, start.bind(mode, level, score[0], score[1]), 320)
 		else:
-			ui.add_button(
-				"NEXT WAVE" if next_wave else "REMATCH",
-				480,
-				260,
-				start.bind(mode, level + 1 if next_wave else 1),
-				320
-			)
+			if next_wave:
+				ui.add_button("NEXT WAVE", 480, 260, advance_wave, 320)
+			else:
+				ui.add_button("REMATCH", 480, 260, start.bind(mode, 1), 320)
 
 
 func label(s, x, y, size):
@@ -486,6 +563,7 @@ func _draw():
 			label(str(f.chain) + " HITS", x, 185, 32)
 	label("%d    %02d    %d" % [score[0], ceil(clock), score[1]], 540, 52, 32)
 	label(mode + " " + str(level), 560, 80, 17)
+	label(stage_name, 510, 108, 16)
 	if mode == "TRIALS":
 		var count = str(progress_count) + "/" + str(Schools.NEED[level - 1]) if level <= 3 else ""
 		draw_rect(Rect2(309, 149, 662, 43), Color("090f1fde"))

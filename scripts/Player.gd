@@ -17,13 +17,45 @@ var chain = 0
 var window = 0.0
 var meter = 0
 var guarding = false
-var rig = preload("res://scripts/Ronin.gd").new()
+var rig
+const AnimatedRig = preload("res://scripts/AnimatedRig.gd")
 
 
 func _ready():
+	rig = AnimatedRig.new()
 	rig.style = style
 	add_child(rig)
 	rig.build(tint)
+
+
+## Reuses the fighter node between waves so model parsing and GPU uploads do
+## not repeat during progression.
+func reset_for_round(x: float, identity: int, color: Color, facing := 1) -> void:
+	style = identity
+	tint = color
+	if is_instance_valid(rig):
+		rig.set_style(identity, color)
+	duration = 0.4
+	action = 0
+	pending = false
+	frozen = 0.0
+	hp = 100
+	energy = 100.0
+	cd = 0.0
+	stun = 0.0
+	vy = 0.0
+	face = facing
+	reach = 0
+	used = false
+	chain = 0
+	window = 0.0
+	meter = 0
+	guarding = false
+	position = Vector2(x, 540.0)
+	if is_instance_valid(rig):
+		rig.previous_cd = 0.0
+		rig.current = ""
+	queue_redraw()
 
 
 func _process(_dt):

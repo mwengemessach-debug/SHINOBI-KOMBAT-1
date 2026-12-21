@@ -1,13 +1,25 @@
-# Shinobi Kombat 1 • prototype
-Import project.godot in Godot 4.4.1 and press F5. Choose a color slot then a mode. A/D walk, W jump, S guard, J light, K heavy, L long strike (35 energy), U assist (cycle menu selector, 5–15s), F fatal (under 30 HP once, blockable), B break during stun (100 super). Hold to repeat. Double tap A or D within 260 ms to dash. Duel is first to two, 99 seconds per round; draws replay. Waves reset health and boost every fifth rival. Not a faithful Storm port.
+# Shinobi Kombat 1
 
-After confirming your own empty private destination, run in this folder:
-```
-gh auth login
-gh auth status
-git init -b main
-git add project.godot export_presets.cfg README.md .gitignore scenes scripts docs
-git diff --cached --stat
-git commit -m 'First combat prototype'
-gh repo create OWNER/REPO --private --source=. --remote=origin --push
-```
+A mobile-first, side-on 3D arena fighter prototype in Godot 4.4.1. Fighters move on a 2.5D lane while the camera, rigged characters, stages, impacts and lighting are 3D. It takes broad genre cues from cinematic fighters and anime; the fighters, names and story are original.
+
+## Run Locally
+
+1. Install Godot 4.4.1. ImageMagick (`convert`) is only needed if regenerating the panorama assets.
+2. From the project root, run `bash fetch-models.sh`, `bash tools/bake.sh` and `bash tools/valley.sh`.
+3. Import `project.godot` in Godot and press F5.
+
+The eight fighters use distinct 3D silhouettes, weapons, palette/gear customization and animated attacks. KayKit Adventurers provides five CC0 rigged base models and 76 shared clips; the project customizes them in-game. Poly Haven CC0 panoramas and PBR textures provide three rotating stages. `asset_list.md` records the sources and licenses.
+
+## Controls
+
+Keyboard: A/D move, W jump, S guard, J light, K heavy, L long strike, U assist, F fatal, B break during stun. Double-tap A or D to dash. Touch uses the on-screen pad and buttons. Duel is first to two rounds; Waves add a stronger rival every fifth fight; Trials have fixed objectives.
+
+## Performance
+
+The Android renderer uses OpenGL Compatibility. Models are cached, static stage props are batched with MultiMesh, environment assets are local (no network loading during a match), and Wave progression reuses fighter nodes and prebuilt stages. CI import, headless launch and gameplay checks run on pushes. Run `godot --headless --path . --script res://tools/wave_transition_test.gd` for the 15-wave transition regression check. Real-device frame-time validation is still required before making a no-lag guarantee.
+
+## Collaboration
+
+Public repository: https://github.com/mwengemessach-debug/SHINOBI-KOMBAT-1
+
+Use feature branches and keep commits focused. CI builds a debug-signed Android APK and gameplay screenshots. Never commit release keystores, passwords, local `.godot` caches or personal tokens. Model assets and licenses are tracked for reproducible checkouts.

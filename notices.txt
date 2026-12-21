@@ -18,6 +18,15 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+KayKit Adventurers 1.0 character meshes and animation data are distributed
+under CC0 1.0 Universal. The upstream license is included at
+assets/characters/LICENSE-KAYKIT.txt; source pack:
+https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
+
+Poly Haven Ninomaru Teien, Snowy Forest and Autumn Forest 02 panoramas and
+Monastery Stone Floor / Japanese Cedar Planks textures are CC0. Asset source
+links and the processed panorama sizes are listed in asset_list.md.
 # MIT License
 
 Copyright (c) 2018-present Rodolphe Suescun and contributors

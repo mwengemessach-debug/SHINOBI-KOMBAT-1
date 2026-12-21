@@ -1,7 +1,24 @@
 extends Node3D
+const PANORAMAS: Array = [
+	preload("res://assets/environments/ninomaru_teien.jpg"),
+	preload("res://assets/environments/snowy_forest.jpg"),
+	preload("res://assets/environments/autumn_forest_02.jpg"),
+]
+const STAGE_NAMES: Array = ["NINOMARU GARDEN", "SNOWY FOREST SHRINE", "AUTUMN CEDAR PASS"]
+const FLOOR_TINTS: Array = [Color("ffffff"), Color("b8d4e8"), Color("dba06e")]
+const SUN_COLORS: Array = [Color("ffd7a5"), Color("bbd7ff"), Color("ffad6b")]
+const AMBIENT_COLORS: Array = [Color("c8ad93"), Color("7e98b7"), Color("a96e5c")]
 var groups = {}
 var rng = RandomNumberGenerator.new()
-var petals = []
+var petal_batch: MultiMesh
+var petal_positions := PackedVector3Array()
+var petal_angles := PackedFloat32Array()
+var lantern_lights: Array = []
+var stage_layers: Array = [null, null, null]
+var sky_plane: MeshInstance3D
+var sky_material: ShaderMaterial
+var floor_material: ShaderMaterial
+var stage_index := 0
 
 
 func piece(pos, size, col, shape = 0, angle = 0.0):
@@ -25,7 +42,8 @@ func surface(flooring, tint):
 	return mat
 
 
-func bake():
+func bake(target: Node = null):
+	var destination: Node = self if target == null else target
 	for key in groups:
 		var mesh
 		match int(key.right(1)):
@@ -62,7 +80,8 @@ func bake():
 		for i in mm.instance_count:
 			mm.set_instance_transform(i, groups[key][i])
 		batch.multimesh = mm
-		add_child(batch)
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		destination.add_child(batch)
 	groups.clear()
 
 
@@ -77,6 +96,7 @@ func lantern(x, y, z):
 	light.omni_range = 245
 	light.light_energy = 1.45
 	add_child(light)
+	lantern_lights.append(light)
 
 
 func _ready():
@@ -88,15 +108,18 @@ func _ready():
 	deck.position.y = -190
 	deck.add_child(collider)
 	add_child(deck)
-	var sky = MeshInstance3D.new()
-	sky.mesh = QuadMesh.new()
-	sky.scale = Vector3(9800, 6500, 1)
-	sky.position.z = -6000
-	var m = ShaderMaterial.new()
-	m.shader = preload("res://scripts/Valley.gdshader")
-	m.set_shader_parameter("panorama", load("res://assets/valley.jpg"))
-	sky.material_override = m
-	add_child(sky)
+	sky_plane = MeshInstance3D.new()
+	sky_plane.mesh = QuadMesh.new()
+	sky_plane.scale = Vector3(9800, 6500, 1)
+	sky_plane.position.z = -6000
+	sky_material = ShaderMaterial.new()
+	sky_material.shader = preload("res://scripts/Valley.gdshader")
+	sky_material.set_shader_parameter("panorama", load("res://assets/valley.jpg"))
+	sky_plane.material_override = sky_material
+	add_child(sky_plane)
+	# The WorldEnvironment panorama is the 3D sky; keep the legacy quad only
+	# for the manual safe-2D fallback.
+	sky_plane.visible = false
 	for side in [-1, 1]:
 		piece(Vector3(side * 555, 55, -130), Vector3(52, 506, 55), "451728")
 		for y in [-155, -105, 188, 239]:
@@ -129,7 +152,8 @@ func _ready():
 	plane.mesh = PlaneMesh.new()
 	plane.mesh.size = Vector2(2100, 1300)
 	plane.position = Vector3(0, -180, 335)
-	plane.material_override = surface(true, Color.WHITE)
+	floor_material = surface(true, Color.WHITE)
+	plane.material_override = floor_material
 	add_child(plane)
 	for x in range(-840, 840, 84):
 		for side in [-1, 1]:
@@ -137,27 +161,98 @@ func _ready():
 	for z in [-181, -175, 176, 182]:
 		piece(Vector3(0, -179, z), Vector3(1600, 1, 2), "ae6235")
 	bake()
+	stage_layers[1] = _build_stage_layer(1)
+	stage_layers[2] = _build_stage_layer(2)
+	set_stage(0)
 	var leaf = BoxMesh.new()
 	leaf.size = Vector3(5, 1, 3)
 	var pink = StandardMaterial3D.new()
 	pink.albedo_color = Color("dd763d")
 	leaf.material = pink
-	for i in 48:
-		var p = MeshInstance3D.new()
-		p.mesh = leaf
-		p.position = Vector3(
-			rng.randf_range(-750, 750), rng.randf_range(-180, 480), rng.randf_range(-550, 65)
-		)
-		add_child(p)
-		petals.append(p)
+	petal_batch = MultiMesh.new()
+	petal_batch.transform_format = MultiMesh.TRANSFORM_3D
+	petal_batch.mesh = leaf
+	petal_batch.instance_count = 32
+	var petal_node := MultiMeshInstance3D.new()
+	petal_node.multimesh = petal_batch
+	petal_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(petal_node)
+	for i in petal_batch.instance_count:
+		var p := Vector3(rng.randf_range(-750, 750), rng.randf_range(-180, 480), rng.randf_range(-550, 65))
+		var angle := rng.randf_range(-PI, PI)
+		petal_positions.append(p)
+		petal_angles.append(angle)
+		petal_batch.set_instance_transform(i, _petal_transform(p, angle))
+
+
+func _build_stage_layer(index: int) -> Node3D:
+	var layer := Node3D.new()
+	add_child(layer)
+	groups.clear()
+	if index == 1:
+		# Snow-covered pine silhouettes sit behind the playable lane.
+		for x in [-760, -520, 520, 760]:
+			var z := -385.0 if absf(x) > 600 else -470.0
+			piece(Vector3(x, -15, z), Vector3(23, 170, 23), "53483e", 2)
+			for tier in 4:
+				var width := 132.0 - tier * 24.0
+				var y := 42.0 + tier * 47.0
+				piece(Vector3(x, y, z), Vector3(width, 88, width), "31515b", 1)
+				piece(Vector3(x, y + 27, z), Vector3(width * 0.68, 29, width * 0.68), "d9e8ef", 3)
+		for x in range(-840, 841, 140):
+			piece(Vector3(x, -164, -330), Vector3(116, 34, 62), "d9e8ef", 3)
+	else:
+		# Autumn canopies and old trunks frame the firelit pass.
+		for x in [-800, -610, 610, 800]:
+			var z := -370.0 if absf(x) > 700 else -455.0
+			piece(Vector3(x, 8, z), Vector3(24, 200, 24), "422820", 2)
+			for offset in [-65, 0, 65]:
+				piece(Vector3(x + offset * 0.35, 124 + absf(offset) * 0.28, z), Vector3(116, 93, 103), "8d3d2e", 3)
+				piece(Vector3(x + offset * 0.4, 175 + absf(offset) * 0.18, z - 4), Vector3(77, 58, 75), "c66a32", 3)
+	bake(layer)
+	layer.visible = false
+	return layer
+
+
+## Changes only cached resources and visibility; stage transitions never
+## rebuild the backdrop or download assets during a fight.
+func set_stage(index: int, panorama: PanoramaSkyMaterial = null) -> Dictionary:
+	stage_index = posmod(index, PANORAMAS.size())
+	var texture: Texture2D = PANORAMAS[stage_index]
+	if panorama != null:
+		panorama.panorama = texture
+	if sky_material != null:
+		sky_material.set_shader_parameter("panorama", texture)
+	if floor_material != null:
+		floor_material.set_shader_parameter("stain", FLOOR_TINTS[stage_index])
+	for i in range(1, stage_layers.size()):
+		if stage_layers[i] != null:
+			stage_layers[i].visible = i == stage_index
+	for light in lantern_lights:
+		light.light_color = Color("ff681a") if stage_index != 1 else Color("9acaff")
+		light.light_energy = 1.25 if stage_index == 1 else 1.45
+	return {
+		"name": STAGE_NAMES[stage_index],
+		"sun": SUN_COLORS[stage_index],
+		"ambient": AMBIENT_COLORS[stage_index],
+		"energy": 1.55 if stage_index == 1 else 1.75,
+		"ambient_energy": 0.56 if stage_index == 1 else 0.5,
+	}
 
 
 func _process(dt):
-	for p in petals:
-		p.position += Vector3(42 + 27 * sin(p.position.y * .04), -48, 0) * dt
-		p.rotate_x(dt * 3)
-		p.rotate_z(dt * 1.4)
-		if p.position.y < -180:
-			p.position.y = 510
-		if p.position.x > 780:
-			p.position.x = -780
+	for i in petal_positions.size():
+		var p: Vector3 = petal_positions[i]
+		p += Vector3(42.0 + 27.0 * sin(p.y * 0.04), -48.0, 0.0) * dt
+		if p.y < -180.0:
+			p.y = 510.0
+		if p.x > 780.0:
+			p.x = -780.0
+		petal_positions[i] = p
+		petal_angles[i] += dt * 1.4
+		petal_batch.set_instance_transform(i, _petal_transform(p, petal_angles[i]))
+
+
+func _petal_transform(pos: Vector3, angle: float) -> Transform3D:
+	var basis := Basis(Vector3.RIGHT, angle) * Basis(Vector3.FORWARD, angle * 0.72)
+	return Transform3D(basis, pos)

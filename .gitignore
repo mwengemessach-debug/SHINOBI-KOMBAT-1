@@ -1,7 +1,13 @@
 .godot/
-assets/
+assets/*
+!assets/characters/
+!assets/environments/
+assets/characters/*
+!assets/characters/*.glb
+!assets/characters/LICENSE-KAYKIT.txt
+assets/environments/*
+!assets/environments/*.jpg
 exports/
 .env*
 *.keystore
-*.glb
 *.pck
