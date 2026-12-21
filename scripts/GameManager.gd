@@ -119,7 +119,7 @@ func menu():
 	level = 1
 	outcome = ""
 	_apply_stage(pick % 3)
-	ui.add_button("U  /  " + Assist.NAMES[assist], 868, 265, cycle, 300)
+	ui.add_button("U  /  " + Assist.NAMES[assist], 570, 151, cycle, 260)
 	for i in 8:
 		ui.add_button(
 			("◆ " if i == pick else "") + roster[i],
@@ -563,7 +563,7 @@ func _draw():
 			label(str(f.chain) + " HITS", x, 185, 32)
 	label("%d    %02d    %d" % [score[0], ceil(clock), score[1]], 540, 52, 32)
 	label(mode + " " + str(level), 560, 80, 17)
-	label(stage_name, 510, 108, 16)
+	label(stage_name, 43, 161, 16)
 	if mode == "TRIALS":
 		var count = str(progress_count) + "/" + str(Schools.NEED[level - 1]) if level <= 3 else ""
 		draw_rect(Rect2(309, 149, 662, 43), Color("090f1fde"))
