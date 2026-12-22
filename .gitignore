@@ -11,4 +11,6 @@ assets/environments/*
 exports/
 .env*
 *.keystore
+*.jks
+apk/
 *.pck

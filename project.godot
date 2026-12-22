@@ -1,7 +1,10 @@
 config_version=5
 [application]
-config/name="Shinobi Kombat 1"
+config/name="Shinobi Storm"
 run/main_scene="res://scenes/Main.tscn"
+config/version="5.0"
+boot_splash/bg_color=Color(0.043, 0.027, 0.063, 1)
+boot_splash/show_image=false
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720

@@ -162,6 +162,14 @@ func menu():
 		ui.add_button(m, 90 + i * 225, 494, handler, 210)
 	preview = fighter(965, Color(Schools.DYES[pick]), pick)
 	preview.face = -1
+	var shot := TextureRect.new()
+	shot.texture = load("res://assets/avatars/" + String(Schools.ALL[pick]).to_lower() + ".png")
+	shot.position = Vector2(1030, 200)
+	shot.size = Vector2(190, 190)
+	shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	shot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(shot)
 	queue_redraw()
 
 
@@ -709,7 +717,7 @@ func _draw():
 			return
 		draw_rect(Rect2(85, 58, 765, 176), Color("080c1ab8"))
 		label("SHINOBI", 112, 145, 96)
-		label("K O M B A T    /    1", 120, 207, 38)
+		label("S T O R M    /    3 D", 120, 207, 38)
 		draw_rect(Rect2(120, 420, 903, 58), Color("0e1221ec"))
 		label(
 			(

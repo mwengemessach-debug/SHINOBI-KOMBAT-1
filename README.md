@@ -1,6 +1,6 @@
-# Shinobi Kombat 1
+# Shinobi Storm — 3D Legends
 
-A mobile-first, side-on 3D arena fighter prototype in Godot 4.4.1. Fighters move on a 2.5D lane while the camera, rigged characters, stages, impacts and lighting are 3D. It takes broad genre cues from cinematic fighters and anime; the fighters, names and story are original.
+The 3D edition of Shinobi Storm (package com.shinobistorm.game, version 5.0): a mobile-first, side-on 3D arena fighter in Godot 4.4.1 carrying the upgraded v4.0 cast — six legend portraits, weapons, arts and the six-chapter story. Fighters move on a 2.5D lane while the camera, rigged characters, stages, impacts and lighting are 3D. It takes broad genre cues from cinematic fighters and anime; the fighters, names and story are original.
 
 ## Run Locally
 
@@ -20,6 +20,6 @@ The Android renderer uses OpenGL Compatibility. Combat uses a 2.5D lane with gra
 
 ## Collaboration
 
-Public repository: https://github.com/mwengemessach-debug/SHINOBI-KOMBAT-1
+Public repository: https://github.com/mwengemessach-debug/shinobi-storm
 
 Use feature branches and keep commits focused. CI builds a debug-signed Android APK and gameplay screenshots. Never commit release keystores, passwords, local `.godot` caches or personal tokens. Model assets and licenses are tracked for reproducible checkouts.
