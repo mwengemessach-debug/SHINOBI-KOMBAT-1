@@ -48,7 +48,7 @@ jobs:
           sudo install Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
           dest="$HOME/.local/share/godot/export_templates/4.8.stable"
           mkdir -p "$dest" "$HOME/.config/godot"
-          unzip -j templates.zip "templates/android_release.apk" "templates/version.txt" -d "$dest"
+          unzip -j templates.zip "templates/android*" "templates/version.txt" -d "$dest"
           keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname 'CN=Android Debug,O=Android,C=US'
           cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<SETTINGS
           [gd_resource type="EditorSettings" format=3]

@@ -6,6 +6,12 @@ assets/characters/*
 !assets/characters/*.glb
 !assets/characters/*_texture.png
 !assets/characters/LICENSE-KAYKIT.txt
+!assets/avatars/
+assets/avatars/*
+!assets/avatars/*.png
+!assets/icon/
+assets/icon/*
+!assets/icon/*.png
 assets/environments/*
 !assets/environments/*.jpg
 exports/
