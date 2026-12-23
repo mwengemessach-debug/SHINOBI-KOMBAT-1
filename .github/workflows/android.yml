@@ -18,18 +18,39 @@ jobs:
       - name: Install Godot and Android template
         run: |
           set -eu
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0' 'platforms;android-35' 'platform-tools'
-          base=https://github.com/godotengine/godot/releases/download/4.4.1-stable
+          cat > "$RUNNER_TEMP/align_check.py" <<'PY'
+          import glob, os, struct, sys
+          libs = glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "elf/lib/*/libgodot_android.so"))
+          if not libs:
+              sys.exit("16 KB page check failed: no libgodot_android.so found")
+          for lib in libs:
+              with open(lib, "rb") as f:
+                  head = f.read(64)
+                  off = struct.unpack_from("<Q", head, 32)[0]
+                  size = struct.unpack_from("<H", head, 54)[0]
+                  num = struct.unpack_from("<H", head, 56)[0]
+                  f.seek(off)
+                  aligns = []
+                  for _ in range(num):
+                      ph = f.read(size)
+                      if len(ph) == size and struct.unpack_from("<I", ph, 0)[0] == 1:
+                          aligns.append(struct.unpack_from("<Q", ph, 48)[0])
+              if "arm64" in lib and (not aligns or min(aligns) < 16384):
+                  sys.exit(f"16 KB page check failed for {lib}: {aligns}")
+              print(f"16 KB page check OK: {lib} {aligns}")
+          PY
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.1.0' 'platforms;android-36' 'platform-tools'
+          base=https://github.com/godotengine/godot/releases/download/4.8-stable
           cd "$RUNNER_TEMP"
-          curl -fLsS --retry 3 "$base/Godot_v4.4.1-stable_linux.x86_64.zip" -o engine.zip
-          curl -fLsS --retry 3 "$base/Godot_v4.4.1-stable_export_templates.tpz" -o templates.zip
+          curl -fLsS --retry 3 "$base/Godot_v4.8-stable_linux.x86_64.zip" -o engine.zip
+          curl -fLsS --retry 3 "$base/Godot_v4.8-stable_export_templates.tpz" -o templates.zip
           unzip -q engine.zip
-          sudo install Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
-          dest="$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          sudo install Godot_v4.8-stable_linux.x86_64 /usr/local/bin/godot
+          dest="$HOME/.local/share/godot/export_templates/4.8.stable"
           mkdir -p "$dest" "$HOME/.config/godot"
-          unzip -j templates.zip "templates/android*" -d "$dest"
+          unzip -j templates.zip "templates/android_release.apk" "templates/version.txt" -d "$dest"
           keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname 'CN=Android Debug,O=Android,C=US'
-          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<SETTINGS
+          cat > "$HOME/.config/godot/editor_settings-4.8.tres" <<SETTINGS
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/java_sdk_path = "$JAVA_HOME"
@@ -46,18 +67,20 @@ jobs:
           bash tools/valley.sh
           godot --headless --import 2>&1 | tee "$RUNNER_TEMP/import.log"
           godot --headless --quit-after 8 2>&1 | tee "$RUNNER_TEMP/launch.log"
-          godot --headless --export-debug Android exports/Shinobi-V8.apk 2>&1 | tee "$RUNNER_TEMP/export.log"
+          godot --headless --export-debug Android exports/ShinobiStorm-Debug.apk 2>&1 | tee "$RUNNER_TEMP/export.log"
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP"/{import,launch,export}.log; then exit 1; fi
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose exports/Shinobi-V8.apk
-          unzip -Z1 exports/Shinobi-V8.apk > "$RUNNER_TEMP/files.txt"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --verbose exports/ShinobiStorm-Debug.apk
+          unzip -Z1 exports/ShinobiStorm-Debug.apk > "$RUNNER_TEMP/files.txt"
           grep -i valley.jpg "$RUNNER_TEMP/files.txt"
           grep -i monastery_stone_floor_nor_gl "$RUNNER_TEMP/files.txt"
-          sha256sum exports/Shinobi-V8.apk >> "$GITHUB_STEP_SUMMARY"
+          unzip -qo exports/ShinobiStorm-Debug.apk lib/arm64-v8a/libgodot_android.so -d "$RUNNER_TEMP/elf"
+          python3 "$RUNNER_TEMP/align_check.py"
+          sha256sum exports/ShinobiStorm-Debug.apk >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         id: apk
         with:
-          name: Shinobi-V8-Android
-          path: exports/Shinobi-V8.apk
+          name: Shinobi-Storm-Android-Debug
+          path: exports/ShinobiStorm-Debug.apk
           if-no-files-found: error
       - run: echo '[Download APK archive](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"
   release:
@@ -69,7 +92,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: Shinobi-V8-Android
+          name: Shinobi-Storm-Android-Debug
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v8-test-$GITHUB_RUN_NUMBER" Shinobi-V8.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Shinobi V8 Android test' --notes 'Debug signed, untested on devices. New builds use a different key.'
+        run: gh release create "test-$GITHUB_RUN_NUMBER" ShinobiStorm-Debug.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Shinobi Storm Android test' --notes 'Debug signed, untested on devices. 16 KB page-safe (Godot 4.8 template). Release builds use the original key.'
