@@ -32,6 +32,8 @@ const LOOP_CLIPS: Array = ["Running_A", "Unarmed_Idle", "Jump_Idle", "Blocking"]
 
 static var _model_cache: Dictionary = {}
 static var _material_cache: Dictionary = {}
+static var _lru: Array = []
+const MODEL_CACHE_LIMIT := 4
 
 var animator: AnimationPlayer
 var skeleton: Skeleton3D
@@ -46,26 +48,20 @@ var initialized := false
 var tint := Color.WHITE
 
 
-static func warm_models() -> void:
-	for model_name in MODEL_NAMES:
-		var path := MODEL_ROOT + String(model_name) + ".glb"
-		if ResourceLoader.has_cached(path):
-			continue
-		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			ResourceLoader.load_threaded_request(path, "PackedScene", true)
-
-
+## Loads models on demand instead of warming all of them at startup: on
+## low-RAM phones the eager load of every rigged model could get the app
+## killed before the menu appears.
 static func _packed_model(model_name: String) -> PackedScene:
 	if not _model_cache.has(model_name):
 		var path := MODEL_ROOT + model_name + ".glb"
-		var status := ResourceLoader.load_threaded_get_status(path)
-		var resource: Resource
-		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			resource = ResourceLoader.load_threaded_get(path)
-		else:
-			resource = load(path)
+		var resource: Resource = load(path)
 		if resource is PackedScene:
 			_model_cache[model_name] = resource
+			_lru.append(model_name)
+			while _lru.size() > MODEL_CACHE_LIMIT:
+				var evict: String = _lru.pop_front()
+				if evict != model_name:
+					_model_cache.erase(evict)
 	return _model_cache.get(model_name) as PackedScene
 
 

@@ -59,7 +59,6 @@ func _process(dt):
 
 
 func _ready():
-	AnimatedRig.warm_models()
 	for freq in [180, 70, 520]:
 		sounds.append(forge_sound(freq))
 	cam.fov = 25.36
