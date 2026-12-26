@@ -41,6 +41,11 @@ var story_chapter := 1
 var story_step := 0
 var dialogue_active := false
 var dialogue_lines: Array = []
+var boot_lines: Array = []
+var boot_file: FileAccess = null
+var prev_boot_lines: Array = []
+var boot_overlay_visible := true
+var boot_continue: Button
 var dialogue_index := 0
 var dialogue_after := "menu"
 
@@ -58,9 +63,46 @@ func _process(dt):
 	cam.position.z = lerpf(cam.position.z, 1600 - zoom, 1 - exp(-4 * dt))
 
 
-func _ready():
+## Appends to the on-screen boot log and to user://boot.log, so a phone that
+## closes during startup shows its last completed step on the next launch.
+func _boot_log(msg: String) -> void:
+	boot_lines.append(msg)
+	if boot_file == null:
+		boot_file = FileAccess.open("user://boot.log", FileAccess.WRITE)
+	if boot_file != null:
+		boot_file.store_line(msg)
+		boot_file.flush()
+	queue_redraw()
+
+
+func _load_prev_boot() -> void:
+	if FileAccess.file_exists("user://boot.log"):
+		var f := FileAccess.open("user://boot.log", FileAccess.READ)
+		if f != null:
+			prev_boot_lines = Array(f.get_as_text().split("\n")).filter(func(l): return l.strip_edges() != "")
+
+
+func _finish_boot() -> void:
+	boot_overlay_visible = false
+	boot_continue.hide()
+	queue_redraw()
+
+
+func _ready() -> void:
+	_load_prev_boot()
+	_boot_log("Godot engine started")
+	boot_continue = Button.new()
+	boot_continue.text = "CONTINUE"
+	boot_continue.position = Vector2(540, 634)
+	boot_continue.size = Vector2(200, 58)
+	boot_continue.focus_mode = Control.FOCUS_NONE
+	boot_continue.z_index = 9
+	boot_continue.pressed.connect(_finish_boot)
+	boot_continue.hide()
+	add_child(boot_continue)
 	for freq in [180, 70, 520]:
 		sounds.append(forge_sound(freq))
+	_boot_log("Audio OK")
 	cam.fov = 25.36
 	cam.position = Vector3(0, 200, 1600)
 	cam.rotation.x = -0.12435
@@ -76,6 +118,18 @@ func _ready():
 	switcher.focus_mode = Control.FOCUS_NONE
 	switcher.pressed.connect(toggle_view)
 	add_child(switcher)
+	ui.z_index = 3
+	ui.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(ui)
+	pad.game = self
+	pad.z_index = 2
+	pad.hide()
+	add_child(pad)
+	_load_progress()
+	menu()
+	_boot_log("Menu up, loading 3D fighter...")
+	await get_tree().process_frame
+	_boot_log("GPU: " + RenderingServer.get_video_adapter_name())
 	stage_sun = DirectionalLight3D.new()
 	stage_sun.rotation = Vector3(-0.45, -0.45, 0)
 	add_child(stage_sun)
@@ -88,18 +142,20 @@ func _ready():
 	sky.sky_material = panorama_material
 	world_environment.environment.sky = sky
 	add_child(world_environment)
+	_boot_log("Sky and lighting OK")
+	await get_tree().process_frame
 	stage = preload("res://scenes/Stage_Leaf.tscn").instantiate()
 	add_child(stage)
 	_apply_stage(0)
-	ui.z_index = 3
-	ui.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(ui)
-	pad.game = self
-	pad.z_index = 2
-	pad.hide()
-	add_child(pad)
-	_load_progress()
-	menu()
+	_boot_log("3D stage OK")
+	await get_tree().process_frame
+	_boot_log("STARTUP_COMPLETE")
+	DirAccess.remove_absolute("user://boot.log")
+	if prev_boot_lines.size() > 0:
+		boot_continue.show()
+	else:
+		boot_overlay_visible = false
+	queue_redraw()
 
 
 func _load_progress() -> void:
@@ -378,6 +434,26 @@ func _finish_dialogue() -> void:
 			_story_clear()
 		_:
 			menu()
+
+
+func _draw_boot_overlay() -> void:
+	var box_h := 74.0 + 24.0 * (boot_lines.size() + mini(prev_boot_lines.size(), 7) + 2)
+	draw_rect(Rect2(0, 720.0 - box_h, 1280, box_h), Color(0.02, 0.01, 0.04, 0.9))
+	draw_rect(Rect2(0, 720.0 - box_h, 1280, box_h), Color("dfaf65"), false, 2)
+	var y := 720.0 - box_h + 32.0
+	if prev_boot_lines.size() > 0:
+		draw_string(ThemeDB.fallback_font, Vector2(30, y), "LAST RUN CLOSED EARLY - ITS LOG:", HORIZONTAL_ALIGNMENT_LEFT, 1200, 18, Color("ff6a6a"))
+		y += 28.0
+		for line in prev_boot_lines.slice(maxi(0, prev_boot_lines.size() - 5), prev_boot_lines.size()):
+			draw_string(ThemeDB.fallback_font, Vector2(46, y), line, HORIZONTAL_ALIGNMENT_LEFT, 1180, 16, Color("ffb0a0"))
+			y += 24.0
+		y += 14.0
+	draw_string(ThemeDB.fallback_font, Vector2(30, y), "THIS RUN:", HORIZONTAL_ALIGNMENT_LEFT, 1200, 18, Color("dfaf65"))
+	y += 28.0
+	for line in boot_lines.slice(maxi(0, boot_lines.size() - 8), boot_lines.size()):
+		var done: bool = line.begins_with("GPU") or line.ends_with("OK") or line == "STARTUP_COMPLETE"
+		draw_string(ThemeDB.fallback_font, Vector2(46, y), ("+ " if done else "> ") + line, HORIZONTAL_ALIGNMENT_LEFT, 1180, 17, Color("9fe8b0") if done else Color.WHITE)
+		y += 24.0
 
 
 func _draw_dialogue() -> void:
@@ -770,6 +846,8 @@ func _draw():
 		)
 	if dialogue_active:
 		_draw_dialogue()
+	if boot_overlay_visible:
+		_draw_boot_overlay()
 	for unit in [a, b]:
 		if unit.cd > 0 and unit.action > 0:
 			var phase = 1 - unit.cd / unit.duration
