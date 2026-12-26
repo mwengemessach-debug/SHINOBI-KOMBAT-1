@@ -27,7 +27,7 @@ jobs:
           func capture():
               var game=load('res://scenes/Main.tscn').instantiate()
               root.add_child(game)
-              for frame in 40: await process_frame
+              for frame in 140: await process_frame
               await snap('Selection')
               game.start('DUEL')
               await snap('Duel')

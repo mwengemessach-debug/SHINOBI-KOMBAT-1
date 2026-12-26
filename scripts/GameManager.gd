@@ -82,6 +82,13 @@ func _load_prev_boot() -> void:
 			prev_boot_lines = Array(f.get_as_text().split("\n")).filter(func(l): return l.strip_edges() != "")
 
 
+## Holds each boot step on screen briefly so the last visible step can be
+## read (or screenshot) if the app dies right after it.
+func _boot_pause(frames: int) -> void:
+	for frame in frames:
+		await get_tree().process_frame
+
+
 func _finish_boot() -> void:
 	boot_overlay_visible = false
 	boot_continue.hide()
@@ -90,7 +97,6 @@ func _finish_boot() -> void:
 
 func _ready() -> void:
 	_load_prev_boot()
-	_boot_log("Godot engine started")
 	boot_continue = Button.new()
 	boot_continue.text = "CONTINUE"
 	boot_continue.position = Vector2(540, 634)
@@ -100,9 +106,18 @@ func _ready() -> void:
 	boot_continue.pressed.connect(_finish_boot)
 	boot_continue.hide()
 	add_child(boot_continue)
+	_boot_log("Godot engine started")
+	if prev_boot_lines.size() > 0:
+		# The last run closed during startup: freeze on the readable
+		# diagnostic screen instead of rushing into the same crash.
+		boot_continue.text = "START GAME ANYWAY"
+		boot_continue.show()
+		queue_redraw()
+		await boot_continue.pressed
 	for freq in [180, 70, 520]:
 		sounds.append(forge_sound(freq))
 	_boot_log("Audio OK")
+	await _boot_pause(14)
 	cam.fov = 25.36
 	cam.position = Vector3(0, 200, 1600)
 	cam.rotation.x = -0.12435
@@ -128,7 +143,7 @@ func _ready() -> void:
 	_load_progress()
 	menu()
 	_boot_log("Menu up, loading 3D fighter...")
-	await get_tree().process_frame
+	await _boot_pause(14)
 	_boot_log("GPU: " + RenderingServer.get_video_adapter_name())
 	stage_sun = DirectionalLight3D.new()
 	stage_sun.rotation = Vector3(-0.45, -0.45, 0)
@@ -143,12 +158,12 @@ func _ready() -> void:
 	world_environment.environment.sky = sky
 	add_child(world_environment)
 	_boot_log("Sky and lighting OK")
-	await get_tree().process_frame
+	await _boot_pause(14)
 	stage = preload("res://scenes/Stage_Leaf.tscn").instantiate()
 	add_child(stage)
 	_apply_stage(0)
 	_boot_log("3D stage OK")
-	await get_tree().process_frame
+	await _boot_pause(14)
 	_boot_log("STARTUP_COMPLETE")
 	DirAccess.remove_absolute("user://boot.log")
 	if prev_boot_lines.size() > 0:
@@ -442,7 +457,7 @@ func _draw_boot_overlay() -> void:
 	draw_rect(Rect2(0, 720.0 - box_h, 1280, box_h), Color("dfaf65"), false, 2)
 	var y := 720.0 - box_h + 32.0
 	if prev_boot_lines.size() > 0:
-		draw_string(ThemeDB.fallback_font, Vector2(30, y), "LAST RUN CLOSED EARLY - ITS LOG:", HORIZONTAL_ALIGNMENT_LEFT, 1200, 18, Color("ff6a6a"))
+		draw_string(ThemeDB.fallback_font, Vector2(30, y), "LAST RUN CLOSED EARLY - SCREENSHOT THIS SCREEN AND SEND IT", HORIZONTAL_ALIGNMENT_LEFT, 1200, 18, Color("ff6a6a"))
 		y += 28.0
 		for line in prev_boot_lines.slice(maxi(0, prev_boot_lines.size() - 5), prev_boot_lines.size()):
 			draw_string(ThemeDB.fallback_font, Vector2(46, y), line, HORIZONTAL_ALIGNMENT_LEFT, 1180, 16, Color("ffb0a0"))
